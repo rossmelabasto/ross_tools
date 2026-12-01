@@ -3,6 +3,8 @@
 import Base from './Base.astro';
 import { tools, categories, toolById, toolUrl } from '../data/tools';
 import { ui, prefix, type Lang } from '../i18n';
+import ToolCard from '../components/ToolCard.astro';
+import Icon from '../components/ui/Icon.astro';
 
 interface Props { id: string; lang: Lang }
 const { id, lang } = Astro.props;
@@ -26,10 +28,13 @@ const jsonLd = {
 };
 ---
 <Base lang={lang} title={`${L.title} · tools.rossmel`} description={L.description} jsonLd={jsonLd} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
-  <nav class="mb-4 text-sm text-muted" aria-label={t.breadcrumbs}>
-    <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> / <span>{categories[tool.category][lang]}</span>
+  <nav class="mb-4 flex items-center gap-1.5 text-sm text-muted" aria-label={t.breadcrumbs}>
+    <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> <Icon name="ChevronRight" size={14} /> <span>{categories[tool.category][lang]}</span>
   </nav>
-  <h1 class="font-display text-3xl font-bold break-words sm:text-4xl">{L.name}</h1>
+  <h1 class="flex items-center gap-3 font-display text-3xl font-bold break-words sm:text-4xl">
+    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink sm:size-12"><Icon name={tool.icon} size={24} /></span>
+    <span class="min-w-0">{L.name}</span>
+  </h1>
   <p class="mt-2 max-w-2xl text-muted">{L.description}</p>
 
   <section class="mt-6"><slot /></section>
@@ -38,10 +43,7 @@ const jsonLd = {
     <h2 id="related" class="mb-3 font-display text-xl font-semibold">{t.others}</h2>
     <ul class="grid gap-3 sm:grid-cols-2">
       {[...related, ...others].map((x) => (
-        <li><a href={toolUrl(x, lang)} class="card block h-full hover:border-accent">
-          <span class="font-semibold">{x[lang].name}</span>
-          <span class="mt-1 block text-sm text-muted">{x[lang].description}</span>
-        </a></li>
+        <li><ToolCard tool={x} lang={lang} /></li>
       ))}
     </ul>
   </section>

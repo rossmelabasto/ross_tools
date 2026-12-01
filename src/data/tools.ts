@@ -2,6 +2,9 @@
 // Para agregar una herramienta: una entrada aquí + su componente en src/tools/<id>.astro
 // + sus dos páginas (src/pages/<slug es>.astro y src/pages/en/<slug en>.astro).
 import { prefix, type Lang } from '../i18n';
+import type * as lucide from 'lucide-static';
+
+export type IconName = keyof typeof lucide;
 
 export type Category = 'qr' | 'text' | 'dev';
 
@@ -12,17 +15,17 @@ interface Locale {
   description: string; // meta description y texto de la tarjeta
   keywords: string[]; // para el buscador del índice
 }
-export interface Tool { id: string; category: Category; es: Locale; en: Locale }
+export interface Tool { id: string; category: Category; icon: IconName; es: Locale; en: Locale }
 
-export const categories: Record<Category, Record<Lang, string>> = {
-  qr: { es: 'QR', en: 'QR' },
-  text: { es: 'Texto', en: 'Text' },
-  dev: { es: 'Desarrollo', en: 'Developer' },
+export const categories: Record<Category, { icon: IconName } & Record<Lang, string>> = {
+  qr: { icon: 'QrCode', es: 'QR', en: 'QR' },
+  text: { icon: 'Type', es: 'Texto', en: 'Text' },
+  dev: { icon: 'CodeXml', es: 'Desarrollo', en: 'Developer' },
 };
 
 export const tools: Tool[] = [
   {
-    id: 'qr', category: 'qr',
+    id: 'qr', category: 'qr', icon: 'QrCode',
     es: { slug: 'generador-qr', name: 'Generador de QR', title: 'Generador de códigos QR gratis con logo y colores',
       description: 'Crea códigos QR personalizados con tus colores y tu logo al centro. Descarga en PNG o SVG, sin registro.',
       keywords: ['qr', 'código', 'logo', 'wifi', 'enlace', 'png', 'svg'] },
@@ -31,7 +34,7 @@ export const tools: Tool[] = [
       keywords: ['qr', 'code', 'logo', 'wifi', 'link', 'png', 'svg'] },
   },
   {
-    id: 'sign', category: 'text',
+    id: 'sign', category: 'text', icon: 'Megaphone',
     es: { slug: 'cartel', name: 'Cartel de texto gigante', title: 'Cartel de texto gigante a pantalla completa',
       description: 'Muestra un mensaje enorme en pantalla completa para leerlo a distancia: aeropuerto, concierto, aula o calle.',
       keywords: ['cartel', 'letrero', 'pantalla completa', 'banner', 'mensaje', 'grande'] },
@@ -40,7 +43,7 @@ export const tools: Tool[] = [
       keywords: ['sign', 'banner', 'full screen', 'message', 'big text', 'led'] },
   },
   {
-    id: 'counter', category: 'text',
+    id: 'counter', category: 'text', icon: 'ScanText',
     es: { slug: 'contador-palabras', name: 'Contador de palabras', title: 'Contador de palabras y caracteres online',
       description: 'Cuenta palabras, caracteres, oraciones y párrafos, con tiempo de lectura estimado, mientras escribes.',
       keywords: ['contar', 'palabras', 'caracteres', 'letras', 'lectura'] },
@@ -49,7 +52,7 @@ export const tools: Tool[] = [
       keywords: ['count', 'words', 'characters', 'letters', 'reading time'] },
   },
   {
-    id: 'convert', category: 'text',
+    id: 'convert', category: 'text', icon: 'CaseSensitive',
     es: { slug: 'convertir-texto', name: 'Convertir y limpiar texto', title: 'Convertir mayúsculas, minúsculas, camelCase y limpiar texto',
       description: 'Pasa texto a MAYÚSCULAS, minúsculas, Tipo Título, camelCase o snake_case, y quita espacios dobles o tildes.',
       keywords: ['mayúsculas', 'minúsculas', 'camelcase', 'snake_case', 'tildes', 'espacios', 'limpiar'] },
@@ -58,7 +61,7 @@ export const tools: Tool[] = [
       keywords: ['uppercase', 'lowercase', 'title case', 'camelcase', 'snake_case', 'accents', 'clean'] },
   },
   {
-    id: 'diff', category: 'text',
+    id: 'diff', category: 'text', icon: 'GitCompareArrows',
     es: { slug: 'comparar-textos', name: 'Comparar textos', title: 'Comparar dos textos y ver las diferencias (diff)',
       description: 'Pega dos versiones de un texto y mira qué se agregó y qué se quitó, por palabras o por líneas.',
       keywords: ['diff', 'diferencias', 'comparar', 'versiones', 'cambios'] },
@@ -67,7 +70,7 @@ export const tools: Tool[] = [
       keywords: ['diff', 'differences', 'compare', 'versions', 'changes'] },
   },
   {
-    id: 'json', category: 'dev',
+    id: 'json', category: 'dev', icon: 'Braces',
     es: { slug: 'json', name: 'Formatear JSON', title: 'Formatear y validar JSON online',
       description: 'Ordena, valida y minifica JSON. Te marca dónde está el error.',
       keywords: ['json', 'formatear', 'validar', 'minificar', 'pretty'] },
@@ -76,7 +79,7 @@ export const tools: Tool[] = [
       keywords: ['json', 'format', 'validate', 'minify', 'pretty', 'beautify'] },
   },
   {
-    id: 'base64', category: 'dev',
+    id: 'base64', category: 'dev', icon: 'Binary',
     es: { slug: 'base64', name: 'Base64', title: 'Codificar y decodificar Base64 online',
       description: 'Convierte texto a Base64 y de vuelta, con soporte para tildes y emojis (UTF-8) y variante URL-safe.',
       keywords: ['base64', 'codificar', 'decodificar', 'encode', 'decode'] },
@@ -85,7 +88,7 @@ export const tools: Tool[] = [
       keywords: ['base64', 'encode', 'decode', 'utf-8'] },
   },
   {
-    id: 'url', category: 'dev',
+    id: 'url', category: 'dev', icon: 'Link',
     es: { slug: 'url', name: 'Codificar URL', title: 'Codificar y decodificar URL (percent-encoding)',
       description: 'Codifica o decodifica texto para URLs y desarma una URL en sus partes y parámetros.',
       keywords: ['url', 'encode', 'decode', 'percent', 'parámetros', 'query'] },
@@ -94,7 +97,7 @@ export const tools: Tool[] = [
       keywords: ['url', 'encode', 'decode', 'percent', 'parameters', 'query string'] },
   },
   {
-    id: 'hash', category: 'dev',
+    id: 'hash', category: 'dev', icon: 'Fingerprint',
     es: { slug: 'hash', name: 'Generador de hash', title: 'Generador de hash MD5, SHA-1, SHA-256 y SHA-512',
       description: 'Calcula el hash de un texto o de un archivo en tu navegador. Nada se sube a ningún servidor.',
       keywords: ['hash', 'md5', 'sha1', 'sha256', 'sha512', 'checksum', 'archivo'] },

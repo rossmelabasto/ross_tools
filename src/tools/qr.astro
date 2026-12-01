@@ -1,17 +1,21 @@
 ---
 import type { Lang } from '../i18n';
+import Segmented from '../components/ui/Segmented.astro';
+import ColorField from '../components/ui/ColorField.astro';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const T = {
   es: { link: 'Enlace o texto', wifi: 'WiFi', kind: 'Tipo de contenido', ssid: 'Nombre de la red', pass: 'Contraseña', sec: 'Seguridad', nopass: 'Sin contraseña',
     fg: 'Color del código', bg: 'Fondo', dots: 'Forma de los puntos', shapes: ['Cuadrados', 'Redondeados', 'Círculos', 'Elegante', 'Muy redondeados'],
-    transparent: 'Fondo transparente', logo: 'Logo al centro (opcional)', size: 'Tamaño de descarga', clear: 'Quitar logo', preview: 'Vista previa del código QR',
+    transparent: 'Fondo transparente', logo: 'Logo al centro (opcional)', logoEmpty: 'Elegir imagen', logoHint: 'PNG, JPG o SVG · se queda en tu equipo', size: 'Tamaño de descarga', clear: 'Quitar logo', preview: 'Vista previa del código QR',
     png: 'Descargar PNG', tips: 'Consejos',
     tip1: 'Con logo, el código usa la corrección de errores más alta (nivel H: hasta 30 % del código puede taparse) para que siga leyéndose. Aun así, pruébalo con tu celular antes de imprimir.',
     tip2: 'Deja buen contraste: código oscuro sobre fondo claro es lo que mejor leen todas las cámaras.' },
   en: { link: 'Link or text', wifi: 'WiFi', kind: 'Content type', ssid: 'Network name', pass: 'Password', sec: 'Security', nopass: 'No password',
     fg: 'Code color', bg: 'Background', dots: 'Dot shape', shapes: ['Squares', 'Rounded', 'Dots', 'Classy', 'Extra rounded'],
-    transparent: 'Transparent background', logo: 'Center logo (optional)', size: 'Download size', clear: 'Remove logo', preview: 'QR code preview',
+    transparent: 'Transparent background', logo: 'Center logo (optional)', logoEmpty: 'Choose an image', logoHint: 'PNG, JPG or SVG · stays on your device', size: 'Download size', clear: 'Remove logo', preview: 'QR code preview',
     png: 'Download PNG', tips: 'Tips',
     tip1: 'With a logo, the code uses the highest error correction (level H: up to 30% of it can be covered) so it still scans. Even so, test it with your phone before printing.',
     tip2: 'Keep good contrast: a dark code on a light background is what every camera reads best.' },
@@ -20,10 +24,7 @@ const shapeValues = ['square', 'rounded', 'dots', 'classy-rounded', 'extra-round
 ---
 <div class="grid gap-6 lg:grid-cols-[1fr_auto]">
   <form id="qr-form" class="min-w-0 space-y-4" onsubmit="return false">
-    <fieldset class="flex flex-wrap gap-2" aria-label={T.kind}>
-      <label class="btn has-[:checked]:border-accent has-[:checked]:text-accent-text"><input type="radio" name="kind" value="text" class="sr-only" checked /> {T.link}</label>
-      <label class="btn has-[:checked]:border-accent has-[:checked]:text-accent-text"><input type="radio" name="kind" value="wifi" class="sr-only" /> {T.wifi}</label>
-    </fieldset>
+    <Segmented id="kind" label={T.kind} options={[{ value: 'text', label: T.link, icon: 'Link' }, { value: 'wifi', label: T.wifi, icon: 'Wifi' }]} />
 
     <div data-kind="text">
       <label class="label" for="text">{T.link}</label>
@@ -33,42 +34,40 @@ const shapeValues = ['square', 'rounded', 'dots', 'classy-rounded', 'extra-round
       <div><label class="label" for="ssid">{T.ssid}</label><input id="ssid" class="field" /></div>
       <div><label class="label" for="pass">{T.pass}</label><input id="pass" class="field" /></div>
       <div><label class="label" for="enc">{T.sec}</label>
-        <select id="enc" class="field"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">{T.nopass}</option></select>
+        <div class="select-wrap"><select id="enc" class="field"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">{T.nopass}</option></select></div>
       </div>
     </div>
 
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <div><label class="label" for="fg">{T.fg}</label><input id="fg" type="color" value="#0a0a0a" class="field h-10 p-1" /></div>
-      <div><label class="label" for="bg">{T.bg}</label><input id="bg" type="color" value="#ffffff" class="field h-10 p-1" /></div>
+      <ColorField id="fg" label={T.fg} value="#0a0a0a" />
+      <ColorField id="bg" label={T.bg} value="#ffffff" />
       <div class="col-span-2 sm:col-span-1"><label class="label" for="dots">{T.dots}</label>
-        <select id="dots" class="field">{shapeValues.map((v, i) => <option value={v}>{T.shapes[i]}</option>)}</select>
+        <div class="select-wrap"><select id="dots" class="field">{shapeValues.map((v, i) => <option value={v}>{T.shapes[i]}</option>)}</select></div>
       </div>
     </div>
-    <label class="flex items-center gap-2 text-sm"><input id="transparent" type="checkbox" /> {T.transparent}</label>
+    <label class="flex w-fit cursor-pointer items-center gap-2 text-sm"><input id="transparent" type="checkbox" class="switch" /> {T.transparent}</label>
 
     <div class="grid gap-3 sm:grid-cols-2">
-      <div class="min-w-0"><label class="label" for="logo">{T.logo}</label>
-        <input id="logo" type="file" accept="image/*" class="field text-sm file:mr-3 file:rounded file:border-0 file:bg-bg-3 file:px-2 file:py-1 file:text-fg" />
-      </div>
+      <div class="min-w-0"><FileField id="logo" label={T.logo} empty={T.logoEmpty} hint={T.logoHint} accept="image/*" /></div>
       <div><label class="label" for="size">{T.size}: <output id="size-out">1024</output> px</label>
-        <input id="size" type="range" min="256" max="2048" step="128" value="1024" class="w-full accent-[var(--accent)]" />
+        <input id="size" type="range" min="256" max="2048" step="128" value="1024" class="mt-2 w-full" />
       </div>
     </div>
-    <button id="logo-clear" type="button" class="btn" hidden>{T.clear}</button>
+    <button id="logo-clear" type="button" class="btn" hidden><Icon name="X" size={16} /> {T.clear}</button>
     <p id="warn" class="hidden rounded-lg border border-danger/50 p-3 text-sm text-danger" role="status"></p>
   </form>
 
   <div class="flex flex-col items-center gap-3 lg:sticky lg:top-4 lg:self-start">
     <div id="qr" class="w-full max-w-[296px] rounded-xl border border-line bg-[repeating-conic-gradient(#8884_0_25%,transparent_0_50%)] bg-[length:16px_16px] p-2 [&>svg]:h-auto [&>svg]:w-full" aria-label={T.preview}></div>
     <div class="flex gap-2">
-      <button id="dl-png" type="button" class="btn-primary">{T.png}</button>
-      <button id="dl-svg" type="button" class="btn">SVG</button>
+      <button id="dl-png" type="button" class="btn-primary"><Icon name="Download" size={16} /> {T.png}</button>
+      <button id="dl-svg" type="button" class="btn"><Icon name="Download" size={16} /> SVG</button>
     </div>
   </div>
 </div>
 
 <article class="mt-10 max-w-2xl space-y-2 text-sm text-muted">
-  <h2 class="font-display text-lg font-semibold text-fg">{T.tips}</h2>
+  <h2 class="flex items-center gap-2 font-display text-lg font-semibold text-fg"><Icon name="Lightbulb" size={18} class="text-accent-text" />{T.tips}</h2>
   <p>{T.tip1}</p>
   <p>{T.tip2}</p>
 </article>
@@ -155,7 +154,8 @@ const shapeValues = ['square', 'rounded', 'dots', 'classy-rounded', 'extra-round
     reader.readAsDataURL(file);
   });
   $('logo-clear').addEventListener('click', () => {
-    logo = undefined; $<HTMLInputElement>('logo').value = ''; $('logo-clear').hidden = true; render();
+    logo = undefined; $<HTMLInputElement>('logo').value = ''; $('logo').dispatchEvent(new Event('file-cleared'));
+    $('logo-clear').hidden = true; render();
   });
 
   // Descargar: se genera una copia al tamaño elegido, separada de la vista previa

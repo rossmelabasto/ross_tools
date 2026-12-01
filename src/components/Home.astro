@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import { tools, categories, toolUrl, type Category } from '../data/tools';
+import { tools, categories, type Category } from '../data/tools';
+import ToolCard from './ToolCard.astro';
+import Icon from './ui/Icon.astro';
 import { ui, type Lang } from '../i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -11,21 +13,21 @@ const order = Object.keys(categories) as Category[];
   <h1 class="font-display text-3xl font-bold sm:text-5xl">{t.indexH1}<span class="text-accent-text">.</span></h1>
   <p class="mt-2 max-w-2xl text-muted">{t.indexLead}</p>
 
-  <label class="mt-6 block max-w-md">
+  <label class="relative mt-6 block max-w-md">
     <span class="sr-only">{t.search}</span>
-    <input id="search" type="search" class="field" placeholder={t.searchPh} autocomplete="off" />
+    <Icon name="Search" size={18} class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+    <input id="search" type="search" class="field pl-10" placeholder={t.searchPh} autocomplete="off" />
   </label>
 
   {order.map((cat) => (
     <section class="mt-8" data-cat aria-labelledby={`cat-${cat}`}>
-      <h2 id={`cat-${cat}`} class="mb-3 font-display text-xl font-semibold">{categories[cat][lang]}</h2>
+      <h2 id={`cat-${cat}`} class="mb-3 flex items-center gap-2 font-display text-xl font-semibold">
+        <Icon name={categories[cat].icon} size={20} class="text-accent-text" />{categories[cat][lang]}
+      </h2>
       <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {tools.filter((x) => x.category === cat).map((x) => (
           <li data-tool data-search={[x[lang].name, x[lang].description, ...x[lang].keywords].join(' ').toLowerCase()}>
-            <a href={toolUrl(x, lang)} class="card block h-full transition hover:-translate-y-0.5 hover:border-accent">
-              <span class="font-semibold">{x[lang].name}</span>
-              <span class="mt-1 block text-sm text-muted">{x[lang].description}</span>
-            </a>
+            <ToolCard tool={x} lang={lang} />
           </li>
         ))}
       </ul>

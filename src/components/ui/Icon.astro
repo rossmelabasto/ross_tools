@@ -1,0 +1,16 @@
+---
+// Ícono de Lucide (lucide-static, licencia ISC). Se inserta como SVG en el HTML durante el build:
+// no agrega JavaScript al navegador. El color sale de `currentColor` (el color del texto).
+import * as icons from 'lucide-static';
+
+export type IconName = keyof typeof icons;
+interface Props { name: IconName; class?: string; size?: number; label?: string }
+const { name, class: cls = '', size = 20, label } = Astro.props;
+const svg = (icons[name] as string)
+  .replace(/class="[^"]*"/, `class="shrink-0 ${cls}"`)
+  .replace(/width="24"/, `width="${size}"`)
+  .replace(/height="24"/, `height="${size}"`)
+  // Decorativo por defecto (aria-hidden); con label se anuncia a lectores de pantalla
+  .replace('<svg', label ? `<svg role="img" aria-label="${label}"` : '<svg aria-hidden="true"');
+---
+<Fragment set:html={svg} />

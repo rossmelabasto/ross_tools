@@ -1,5 +1,6 @@
 ---
 import type { Lang } from '../i18n';
+import Icon from '../components/ui/Icon.astro';
 import CopyButton from '../components/CopyButton.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -19,11 +20,11 @@ const cleanKeys = ['spaces', 'emptyLines', 'joinLines', 'accents', 'sortLines', 
 <textarea id="text" class="field min-h-56" placeholder={T.ph}></textarea>
 <div class="mt-3 flex flex-wrap gap-2">
   <CopyButton target="text" label={T.copy} />
-  <button id="undo" type="button" class="btn" disabled>{T.undo}</button>
+  <button id="undo" type="button" class="btn" disabled><Icon name="Undo2" size={16} /> {T.undo}</button>
 </div>
-<h2 class="mt-6 mb-2 font-display text-lg font-semibold">{T.cases}</h2>
+<h2 class="mt-6 mb-2 flex items-center gap-2 font-display text-lg font-semibold"><Icon name="CaseSensitive" size={18} class="text-accent-text" />{T.cases}</h2>
 <div class="flex flex-wrap gap-2">{caseKeys.map((k, i) => <button type="button" class="btn" data-case={k}>{caseLabels[i]}</button>)}</div>
-<h2 class="mt-6 mb-2 font-display text-lg font-semibold">{T.clean}</h2>
+<h2 class="mt-6 mb-2 flex items-center gap-2 font-display text-lg font-semibold"><Icon name="Eraser" size={18} class="text-accent-text" />{T.clean}</h2>
 <div class="flex flex-wrap gap-2">{cleanKeys.map((k, i) => <button type="button" class="btn" data-clean={k}>{T.cleanBtns[i]}</button>)}</div>
 
 <script>

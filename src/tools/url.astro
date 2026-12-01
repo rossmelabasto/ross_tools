@@ -1,5 +1,7 @@
 ---
 import type { Lang } from '../i18n';
+import Segmented from '../components/ui/Segmented.astro';
+import Icon from '../components/ui/Icon.astro';
 import CopyButton from '../components/CopyButton.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -13,26 +15,28 @@ const T = {
   <div><label class="label" for="enc">{T.enc}</label><textarea id="enc" class="field-mono min-h-40" spellcheck="false"></textarea></div>
 </div>
 <div class="mt-3 flex flex-wrap items-center gap-3">
-  <select id="mode" class="field w-auto max-w-full" aria-label={T.mode}>
-    <option value="component">{T.param} (encodeURIComponent)</option>
-    <option value="uri">{T.full} (encodeURI)</option>
-  </select>
+  <Segmented id="mode" label={T.mode} options={[
+    { value: 'component', label: T.param, icon: 'Brackets' },
+    { value: 'uri', label: T.full, icon: 'Globe' },
+  ]} />
   <CopyButton target="enc" label={T.copy} />
 </div>
 <p id="status" class="mt-2 text-sm text-danger" role="status"></p>
 
-<h2 class="mt-10 mb-2 font-display text-xl font-semibold">{T.parse}</h2>
+<h2 class="mt-10 mb-2 flex items-center gap-2 font-display text-xl font-semibold"><Icon name="Scissors" size={20} class="text-accent-text" />{T.parse}</h2>
 <input id="full" class="field-mono" value="https://tools.rossmel.com/cartel?utm_source=ig&lang=es#t=Hola" spellcheck="false" aria-label={T.parse} />
 <div id="parts" class="mt-3 overflow-x-auto"></div>
 
 <script>
   const en = document.documentElement.lang === 'en';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const plain = $<HTMLTextAreaElement>('plain'), enc = $<HTMLTextAreaElement>('enc'), mode = $<HTMLSelectElement>('mode');
+  const plain = $<HTMLTextAreaElement>('plain'), enc = $<HTMLTextAreaElement>('enc');
+  // Modo como control segmentado: getter con la misma forma que el .value de un <select>
+  const mode = { get value() { return (document.querySelector('input[name=mode]:checked') as HTMLInputElement).value; } };
   // encodeURIComponent también codifica / ? & = # (para valores sueltos); encodeURI los deja (para URLs enteras)
   const encode = () => { enc.value = mode.value === 'uri' ? encodeURI(plain.value) : encodeURIComponent(plain.value); $('status').textContent = ''; };
   plain.addEventListener('input', encode);
-  mode.addEventListener('change', encode);
+  $('mode').addEventListener('change', encode);
   enc.addEventListener('input', () => {
     try { plain.value = mode.value === 'uri' ? decodeURI(enc.value) : decodeURIComponent(enc.value.replace(/\+/g, ' ')); $('status').textContent = ''; }
     catch { $('status').textContent = en ? 'There is a malformed % sequence.' : 'Hay una secuencia % mal formada.'; }

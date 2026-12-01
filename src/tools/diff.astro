@@ -1,5 +1,6 @@
 ---
 import type { Lang } from '../i18n';
+import Segmented from '../components/ui/Segmented.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const T = {
@@ -14,9 +15,12 @@ const T = {
   <div><label class="label" for="b">{T.b}</label><textarea id="b" class="field-mono min-h-48">{T.db}</textarea></div>
 </div>
 <div class="mt-3 flex flex-wrap items-center gap-3">
-  <label class="label mb-0" for="mode">{T.by}</label>
-  <select id="mode" class="field w-auto max-w-full"><option value="words">{T.modes[0]}</option><option value="lines">{T.modes[1]}</option><option value="chars">{T.modes[2]}</option></select>
-  <label class="flex items-center gap-2 text-sm"><input id="ignore-case" type="checkbox" /> {T.ic}</label>
+  <Segmented id="mode" label={T.by} options={[
+    { value: 'words', label: T.modes[0], icon: 'WholeWord' },
+    { value: 'lines', label: T.modes[1], icon: 'List' },
+    { value: 'chars', label: T.modes[2], icon: 'Type' },
+  ]} />
+  <label class="flex cursor-pointer items-center gap-2 text-sm"><input id="ignore-case" type="checkbox" class="switch" /> {T.ic}</label>
   <span id="summary" class="text-sm text-muted" role="status"></span>
 </div>
 <pre id="out" class="card mt-4 whitespace-pre-wrap break-words font-mono text-sm leading-relaxed"></pre>
@@ -34,7 +38,7 @@ const T = {
   function render() {
     const a = $<HTMLTextAreaElement>('a').value, b = $<HTMLTextAreaElement>('b').value;
     const ignoreCase = $<HTMLInputElement>('ignore-case').checked;
-    const mode = $<HTMLSelectElement>('mode').value;
+    const mode = (document.querySelector('input[name=mode]:checked') as HTMLInputElement).value;
     // jsdiff implementa el algoritmo de Myers: la secuencia mínima de inserciones y borrados.
     // Por líneas se usa diffArrays sobre las líneas, que sí acepta un comparador (para ignorar mayúsculas).
     const same = (l: string, r: string) => (ignoreCase ? l.toLowerCase() === r.toLowerCase() : l === r);

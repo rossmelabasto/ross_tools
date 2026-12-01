@@ -1,5 +1,6 @@
 ---
 import type { Lang } from '../i18n';
+import Icon from '../components/ui/Icon.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const T = {
@@ -9,6 +10,7 @@ const T = {
     items: ['Words', 'Characters', 'No spaces', 'Sentences', 'Paragraphs', 'Lines', 'Reading', 'Speaking'] },
 }[lang];
 const ids = ['words', 'chars', 'charsNoSpaces', 'sentences', 'paragraphs', 'lines', 'reading', 'speaking'];
+const icons = ['WholeWord', 'Type', 'RemoveFormatting', 'Pilcrow', 'AlignLeft', 'List', 'BookOpen', 'Mic'] as const;
 ---
 <div class="grid gap-4 lg:grid-cols-[1fr_16rem]">
   <div>
@@ -18,11 +20,11 @@ const ids = ['words', 'chars', 'charsNoSpaces', 'sentences', 'paragraphs', 'line
   <aside class="space-y-4">
     <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
       {ids.map((id, i) => (
-        <div class="card p-3"><dt class="text-xs text-muted">{T.items[i]}</dt><dd id={id} class="font-display text-2xl font-bold">0</dd></div>
+        <div class="card p-3"><dt class="flex items-center gap-1.5 text-xs text-muted"><Icon name={icons[i]} size={14} />{T.items[i]}</dt><dd id={id} class="font-display text-2xl font-bold">0</dd></div>
       ))}
     </dl>
     <div class="card p-3">
-      <h2 class="mb-2 text-xs text-muted">{T.top}</h2>
+      <h2 class="mb-2 flex items-center gap-1.5 text-xs text-muted"><Icon name="ChartNoAxesColumn" size={14} />{T.top}</h2>
       <ol id="top" class="space-y-1 text-sm"></ol>
     </div>
   </aside>

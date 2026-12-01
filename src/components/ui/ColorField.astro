@@ -1,0 +1,28 @@
+---
+// Selector de color: muestra redonda + código hex. El <input type="color"> nativo sigue ahí
+// (abre el selector del sistema), pero invisible encima de la muestra.
+interface Props { id: string; label: string; value: string }
+const { id, label, value } = Astro.props;
+---
+<div>
+  <span class="label" id={`${id}-label`}>{label}</span>
+  <label class="color-field relative flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-bg-2 px-2 hover:border-accent focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
+    <span class="swatch size-6 shrink-0 rounded-full border border-line" style={`background:${value}`}></span>
+    <span class="hex font-mono text-sm uppercase">{value}</span>
+    <input id={id} type="color" value={value} aria-labelledby={`${id}-label`} class="absolute inset-0 size-full cursor-pointer opacity-0" />
+  </label>
+</div>
+<script>
+  // Mantiene la muestra y el texto hex al día con el valor real (también si otro script lo cambia)
+  const sync = (input: HTMLInputElement) => {
+    const box = input.closest('.color-field')!;
+    (box.querySelector('.swatch') as HTMLElement).style.background = input.value;
+    box.querySelector('.hex')!.textContent = input.value;
+  };
+  document.querySelectorAll<HTMLInputElement>('.color-field input[type=color]').forEach((input) => {
+    input.addEventListener('input', () => sync(input));
+    sync(input);
+    // Algunos scripts cambian .value por código (p. ej. al leer un enlace compartido): se repinta después de cargar
+    requestAnimationFrame(() => sync(input));
+  });
+</script>

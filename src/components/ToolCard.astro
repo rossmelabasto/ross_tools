@@ -1,0 +1,17 @@
+---
+// Tarjeta de una herramienta: ícono con fondo de acento suave + nombre + descripción
+import Icon from './ui/Icon.astro';
+import { toolUrl, type Tool } from '../data/tools';
+import type { Lang } from '../i18n';
+interface Props { tool: Tool; lang: Lang }
+const { tool, lang } = Astro.props;
+---
+<a href={toolUrl(tool, lang)} class="card group flex h-full gap-3 transition hover:-translate-y-0.5 hover:border-accent motion-reduce:hover:translate-y-0">
+  <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent-text transition group-hover:bg-accent group-hover:text-accent-ink">
+    <Icon name={tool.icon} size={20} />
+  </span>
+  <span class="min-w-0">
+    <span class="block font-semibold">{tool[lang].name}</span>
+    <span class="mt-1 block text-sm text-muted">{tool[lang].description}</span>
+  </span>
+</a>

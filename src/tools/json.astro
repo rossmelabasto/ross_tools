@@ -1,5 +1,7 @@
 ---
 import type { Lang } from '../i18n';
+import Segmented from '../components/ui/Segmented.astro';
+import Icon from '../components/ui/Icon.astro';
 import CopyButton from '../components/CopyButton.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -14,10 +16,12 @@ const sample = lang === 'en' ? '{"name":"Rossmel","tools":["qr","json"],"free":t
   <div><label class="label" for="out">{T.out}</label><textarea id="out" class="field-mono min-h-64 lg:min-h-80" readonly spellcheck="false"></textarea></div>
 </div>
 <div class="mt-3 flex flex-wrap items-center gap-2">
-  <button id="pretty" type="button" class="btn-primary">{T.pretty}</button>
-  <select id="indent" class="field w-auto max-w-full" aria-label={T.indent}><option value="2">2 {T.sp}</option><option value="4">4 {T.sp}</option><option value="tab">{T.tab}</option></select>
-  <button id="minify" type="button" class="btn">{T.minify}</button>
-  <label class="flex items-center gap-2 text-sm"><input id="sort" type="checkbox" /> {T.sort}</label>
+  <button id="pretty" type="button" class="btn-primary"><Icon name="WandSparkles" size={16} /> {T.pretty}</button>
+  <Segmented id="indent" label={T.indent} options={[
+    { value: '2', label: `2 ${T.sp}` }, { value: '4', label: `4 ${T.sp}` }, { value: 'tab', label: T.tab },
+  ]} />
+  <button id="minify" type="button" class="btn"><Icon name="Minimize2" size={16} /> {T.minify}</button>
+  <label class="flex cursor-pointer items-center gap-2 text-sm"><input id="sort" type="checkbox" class="switch" /> {T.sort}</label>
   <CopyButton target="out" label={T.copy} />
 </div>
 <p id="status" class="mt-3 text-sm break-words" role="status"></p>
@@ -37,7 +41,7 @@ const sample = lang === 'en' ? '{"name":"Rossmel","tools":["qr","json"],"free":t
     try {
       let data = JSON.parse(input.value);
       if ($<HTMLInputElement>('sort').checked) data = sortKeys(data);
-      const ind = $<HTMLSelectElement>('indent').value;
+      const ind = (document.querySelector('input[name=indent]:checked') as HTMLInputElement).value;
       out.value = JSON.stringify(data, null, minify ? undefined : ind === 'tab' ? '\t' : Number(ind));
       status.className = 'mt-3 text-sm break-words text-success';
       const n = new Intl.NumberFormat(lang).format(out.value.length);

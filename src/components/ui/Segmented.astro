@@ -1,0 +1,19 @@
+---
+// Control segmentado: botones contiguos donde solo uno queda activo.
+// Por dentro son <input type="radio"> (accesibles con teclado: flechas para moverse),
+// ocultos visualmente; el estilo del activo lo da :has(:checked) en el <label>.
+import Icon, { type IconName } from './Icon.astro';
+interface Option { value: string; label: string; icon?: IconName }
+interface Props { id: string; name?: string; label: string; options: Option[]; value?: string; full?: boolean }
+const { id, name = id, label, options, value = options[0].value, full = false } = Astro.props;
+---
+<div id={id} role="radiogroup" aria-label={label}
+  class:list={['segmented inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-bg-2 p-1', full && 'flex w-full']}>
+  {options.map((o) => (
+    <label class:list={['seg-option', full && 'flex-1']}>
+      <input type="radio" name={name} value={o.value} checked={o.value === value} class="sr-only" />
+      {o.icon && <Icon name={o.icon} size={16} />}
+      <span>{o.label}</span>
+    </label>
+  ))}
+</div>

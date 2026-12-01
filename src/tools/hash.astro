@@ -1,34 +1,36 @@
 ---
 import type { Lang } from '../i18n';
+import Segmented from '../components/ui/Segmented.astro';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const T = {
-  es: { text: 'Texto', file: 'Archivo', fileLabel: 'Archivo (se lee en tu navegador, no se sube)', upper: 'En mayúsculas', copy: 'Copiar',
+  es: { text: 'Texto', file: 'Archivo', fileLabel: 'Archivo', fileEmpty: 'Elegir o soltar un archivo', fileHint: 'Se lee en tu navegador, no se sube', upper: 'En mayúsculas', copy: 'Copiar',
     cmp: 'Comparar con un hash esperado (opcional)', cmpPh: 'Pega aquí el hash publicado por quien te dio el archivo',
     note: 'MD5 y SHA-1 ya no son seguros contra ataques; sirven para verificar descargas, no para contraseñas ni firmas.' },
-  en: { text: 'Text', file: 'File', fileLabel: 'File (read in your browser, never uploaded)', upper: 'Uppercase', copy: 'Copy',
+  en: { text: 'Text', file: 'File', fileLabel: 'File', fileEmpty: 'Choose or drop a file', fileHint: 'Read in your browser, never uploaded', upper: 'Uppercase', copy: 'Copy',
     cmp: 'Compare with an expected hash (optional)', cmpPh: 'Paste the hash published by whoever gave you the file',
     note: 'MD5 and SHA-1 are no longer secure against attacks; use them to verify downloads, not for passwords or signatures.' },
 }[lang];
 const algos = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
 ---
-<div class="flex gap-2" role="tablist">
-  <button type="button" class="btn border-accent text-accent-text" data-src="text" role="tab" aria-selected="true">{T.text}</button>
-  <button type="button" class="btn" data-src="file" role="tab" aria-selected="false">{T.file}</button>
-</div>
+<Segmented id="src" label={`${T.text} / ${T.file}`} options={[
+  { value: 'text', label: T.text, icon: 'Type' },
+  { value: 'file', label: T.file, icon: 'File' },
+]} />
 <div class="mt-3" data-pane="text"><label class="label" for="text">{T.text}</label><textarea id="text" class="field-mono min-h-32" spellcheck="false">hola</textarea></div>
 <div class="mt-3" data-pane="file" hidden>
-  <label class="label" for="file">{T.fileLabel}</label>
-  <input id="file" type="file" class="field text-sm file:mr-3 file:rounded file:border-0 file:bg-bg-3 file:px-2 file:py-1 file:text-fg" />
+  <FileField id="file" label={T.fileLabel} empty={T.fileEmpty} hint={T.fileHint} />
   <p id="file-info" class="mt-1 text-sm break-all text-muted"></p>
 </div>
-<label class="mt-3 flex items-center gap-2 text-sm"><input id="upper" type="checkbox" /> {T.upper}</label>
+<label class="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm"><input id="upper" type="checkbox" class="switch" /> {T.upper}</label>
 <dl class="mt-4 space-y-2">
   {algos.map((a) => (
     <div class="card flex flex-wrap items-center gap-2 p-3">
       <dt class="w-20 text-sm text-muted">{a}</dt>
       <dd id={`h-${a}`} class="order-last w-full min-w-0 break-all font-mono text-sm sm:order-none sm:w-auto sm:flex-1"></dd>
-      <button type="button" class="btn ml-auto py-1 sm:ml-0" data-copy={`h-${a}`}>{T.copy}</button>
+      <button type="button" class="btn ml-auto py-1 sm:ml-0" data-copy={`h-${a}`}><Icon name="Copy" size={16} /> {T.copy}</button>
     </div>
   ))}
 </dl>
@@ -76,16 +78,11 @@ const algos = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
     match.textContent = hit ? (en ? `✓ Matches ${hit[0]}` : `✓ Coincide con ${hit[0]}`) : (en ? '✗ Does not match any' : '✗ No coincide con ninguno');
   }
 
-  document.querySelectorAll<HTMLButtonElement>('[data-src]').forEach((b) => b.addEventListener('click', () => {
-    source = b.dataset.src as 'text' | 'file';
-    document.querySelectorAll<HTMLButtonElement>('[data-src]').forEach((x) => {
-      const on = x === b;
-      x.setAttribute('aria-selected', String(on));
-      x.classList.toggle('border-accent', on); x.classList.toggle('text-accent-text', on);
-    });
+  $('src').addEventListener('change', () => {
+    source = (document.querySelector('input[name=src]:checked') as HTMLInputElement).value as 'text' | 'file';
     document.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== source));
     update();
-  }));
+  });
   ['text', 'upper', 'compare'].forEach((id) => $(id).addEventListener('input', update));
   $('file').addEventListener('change', update);
   update();

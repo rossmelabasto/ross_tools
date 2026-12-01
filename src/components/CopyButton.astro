@@ -1,7 +1,8 @@
 ---
 // Botón "Copiar": copia el value/textContent del elemento con id = target.
 // El clic lo maneja copy-handler.ts (cargado una vez en Base.astro).
-interface Props { target: string; label: string }
-const { target, label } = Astro.props;
+import Icon from './ui/Icon.astro';
+interface Props { target: string; label: string; class?: string }
+const { target, label, class: cls = '' } = Astro.props;
 ---
-<button type="button" class="btn" data-copy={target}>{label}</button>
+<button type="button" class:list={['btn', cls]} data-copy={target}><Icon name="Copy" size={16} /> {label}</button>

@@ -1,7 +1,7 @@
 {
   "name": "ross_tools",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -16,6 +16,7 @@
     "astro": "^7.4.13",
     "diff": "^9.0.0",
     "js-md5": "^0.11.0",
+    "lucide-static": "^1.85.0",
     "qr-code-styling": "^1.9.2",
     "tailwindcss": "^4.3.5"
   },

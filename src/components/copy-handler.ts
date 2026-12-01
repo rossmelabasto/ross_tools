@@ -7,8 +7,9 @@ document.addEventListener('click', async (e) => {
   const el = document.getElementById(btn.dataset.copy!);
   if (!el) return;
   const text = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : el.textContent ?? '';
-  const old = btn.textContent;
+  // Se guarda el HTML completo (ícono incluido) para restaurarlo después del aviso
+  const old = btn.innerHTML;
   try { await navigator.clipboard.writeText(text); btn.textContent = done(); }
   catch { btn.textContent = fail(); }
-  setTimeout(() => (btn.textContent = old), 1500);
+  setTimeout(() => (btn.innerHTML = old), 1500);
 });
