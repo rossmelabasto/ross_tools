@@ -1,0 +1,85 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Segmented from '../components/ui/Segmented.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Archivo PDF', empty: 'Elegir o soltar un PDF', hint: 'Cada página se convierte en una imagen', format: 'Formato', res: 'Resolución',
+    low: 'Pantalla (72 ppp)', mid: 'Buena (150 ppp)', high: 'Impresión (300 ppp)', convert: 'Convertir', zip: 'Descargar todo (ZIP)',
+    privacy: 'El PDF no sale de tu equipo: las páginas se dibujan en tu navegador.' },
+  en: { file: 'PDF file', empty: 'Choose or drop a PDF', hint: 'Each page becomes an image', format: 'Format', res: 'Resolution',
+    low: 'Screen (72 dpi)', mid: 'Good (150 dpi)', high: 'Print (300 dpi)', convert: 'Convert', zip: 'Download all (ZIP)',
+    privacy: 'Your PDF never leaves your device: pages are rendered in your browser.' },
+}[lang];
+---
+<FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="application/pdf,.pdf" />
+<div class="mt-4 grid gap-4 sm:grid-cols-2">
+  <div><span class="label">{T.format}</span>
+    <Segmented id="format" label={T.format} value="jpeg" options={[{ value: 'jpeg', label: 'JPG' }, { value: 'png', label: 'PNG' }]} /></div>
+  <div><span class="label">{T.res}</span>
+    <Segmented id="dpi" label={T.res} value="150" options={[{ value: '72', label: '72' }, { value: '150', label: '150' }, { value: '300', label: '300' }]} />
+    <p class="mt-1 text-xs text-muted">{T.low} · {T.mid} · {T.high}</p></div>
+</div>
+<div class="mt-4 flex flex-wrap gap-2">
+  <button id="convert" type="button" class="btn-primary" disabled><Icon name="Images" size={16} /> <span>{T.convert}</span></button>
+  <button id="zip" type="button" class="btn" hidden><Icon name="Archive" size={16} /> {T.zip}</button>
+</div>
+<p id="status" class="mt-2 text-sm" role="status"></p>
+<ol id="results" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"></ol>
+<p class="mt-2 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+
+<script>
+  import { openForRender, renderPage, pdfError } from '../lib/pdf';
+  import { downloadBlob, zipBlob, baseName } from '../lib/files';
+  import { formatBytes } from '../lib/image-client';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { working: 'Page {n} of {t}…', done: 'Done', page: 'Page' } : { working: 'Página {n} de {t}…', done: 'Listo', page: 'Página' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const radio = (n: string) => (document.querySelector(`input[name=${n}]:checked`) as HTMLInputElement).value;
+  const input = $<HTMLInputElement>('file'), status = $('status');
+  let outputs: { name: string; blob: Blob }[] = [];
+  let urls: string[] = [];
+  input.addEventListener('change', () => { $<HTMLButtonElement>('convert').disabled = !input.files?.length; });
+
+  $('convert').addEventListener('click', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    const btn = $<HTMLButtonElement>('convert');
+    btn.disabled = true; $('zip').hidden = true; status.className = 'mt-2 text-sm';
+    urls.forEach(URL.revokeObjectURL); urls = []; outputs = [];
+    $('results').replaceChildren();
+    const fmt = radio('format'), dpi = Number(radio('dpi'));
+    const ext = fmt === 'png' ? 'png' : 'jpg', name = baseName(file.name);
+    try {
+      const doc = await openForRender(await file.arrayBuffer());
+      for (let n = 1; n <= doc.numPages; n++) {
+        status.textContent = L.working.replace('{n}', String(n)).replace('{t}', String(doc.numPages));
+        // Escala = ppp / 72, porque las medidas de un PDF están en puntos (72 por pulgada)
+        const canvas = await renderPage(doc, n, dpi / 72);
+        const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), `image/${fmt}`, 0.9));
+        const fname = `${name}-${String(n).padStart(3, '0')}.${ext}`;
+        outputs.push({ name: fname, blob });
+        const url = URL.createObjectURL(blob); urls.push(url);
+        const li = document.createElement('li');
+        li.className = 'card flex flex-col gap-2 p-2';
+        const img = document.createElement('img'); img.src = url; img.alt = `${L.page} ${n}`; img.className = 'aspect-[3/4] w-full rounded bg-white object-contain';
+        const a = document.createElement('a'); a.href = url; a.download = fname; a.className = 'btn py-1 text-xs';
+        a.textContent = `${n} · ${canvas.width}×${canvas.height} · ${formatBytes(blob.size)}`;
+        li.append(img, a);
+        $('results').append(li);
+      }
+      doc.loadingTask.destroy(); // libera el worker de pdf.js y la memoria del documento
+      status.className = 'mt-2 text-sm text-success'; status.textContent = `${L.done}: ${outputs.length}`;
+      $('zip').hidden = outputs.length < 2;
+    } catch (e) {
+      status.className = 'mt-2 text-sm text-danger'; status.textContent = pdfError(e, en);
+    } finally { btn.disabled = false; }
+  });
+
+  $('zip').addEventListener('click', async () => {
+    const files = await Promise.all(outputs.map(async (o) => ({ name: o.name, data: new Uint8Array(await o.blob.arrayBuffer()) })));
+    downloadBlob(await zipBlob(files), `${baseName(input.files?.[0]?.name ?? 'pdf')}-${en ? 'images' : 'imagenes'}.zip`);
+  });
+</script>

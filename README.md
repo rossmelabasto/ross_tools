@@ -8,6 +8,10 @@ Herramientas web gratis que corren en el navegador: sin registro, nada se sube a
 | QR code generator (colors, logo, PNG/SVG, WiFi) | `/generador-qr` | `/en/qr-code-generator` |
 | Image converter: JPG/PNG/WebP/AVIF, iPhone HEIC, resize, max file size, ZIP | `/convertir-imagenes` | `/en/image-converter` |
 | Quick image editor: crop (free/1:1/4:5/16:9/9:16), rotate/flip, exact size, brightness/contrast/saturation/B&W, target KB, shows & strips EXIF/GPS | `/editor-imagenes` | `/en/image-editor` |
+| Merge PDF (reorder files) | `/unir-pdf` | `/en/merge-pdf` |
+| Organize/split PDF: thumbnails, rotate, delete, reorder, extract, split to ZIP | `/organizar-pdf` | `/en/organize-pdf` |
+| Images (incl. HEIC) to PDF: A4/Letter/fit, margins | `/imagenes-a-pdf` | `/en/images-to-pdf` |
+| PDF to JPG/PNG at 72/150/300 dpi | `/pdf-a-imagenes` | `/en/pdf-to-images` |
 | Giant full-screen text sign (shareable link) | `/cartel` | `/en/giant-text-sign` |
 | Word and character counter | `/contador-palabras` | `/en/word-counter` |
 | Case converter + text cleanup | `/convertir-texto` | `/en/text-case-converter` |
@@ -22,6 +26,7 @@ Herramientas web gratis que corren en el navegador: sin registro, nada se sube a
 - [Astro](https://astro.build) 7, static output: every page is pre-rendered HTML; each tool is a small `<script>` bundled by Vite.
 - Tailwind CSS v4. Colors and fonts come from `brand.rossmel.com` (the `ross_brand` design system), with a local fallback in `src/styles/global.css`.
 - Images: [jSquash](https://github.com/jamsinclair/jSquash) (Squoosh's MozJPEG, WebP, AVIF and OxiPNG encoders in WebAssembly) running in a Web Worker, [`heic-to`](https://github.com/hoppergee/heic-to) (libheif, LGPL-3.0, loaded as a separate unmodified chunk only for HEIC files) [`fflate`](https://github.com/101arrowz/fflate) for ZIP and [`exifr`](https://github.com/MikeKovarik/exifr) to read photo metadata. A target file size is reached with a binary search over the encoder quality. Each encoder is downloaded only when its format is picked.
+- PDF: [`pdf-lib`](https://pdf-lib.js.org) (MIT) creates and edits PDFs; [`pdf.js`](https://mozilla.github.io/pdf.js/) (`pdfjs-dist`, Apache-2.0, Firefox's viewer) renders pages to canvas for thumbnails and PDF→images. Both are lazy-loaded.
 - Icons: [Lucide](https://lucide.dev) (`lucide-static`, ISC), inlined as SVG at build time.
 - Libraries: [`qr-code-styling`](https://github.com/kozakdenys/qr-code-styling), [`diff`](https://github.com/kpdecker/jsdiff) (Myers algorithm), [`js-md5`](https://github.com/emn178/js-md5). Everything else uses browser APIs (`Intl.Segmenter`, Web Crypto, `URL`, `TextEncoder`, Fullscreen).
 - Light/dark theme (follows the system, remembers the choice) and Spanish/English with `hreflang`.

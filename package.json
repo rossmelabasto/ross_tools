@@ -1,7 +1,7 @@
 {
   "name": "ross_tools",
   "type": "module",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -24,6 +24,8 @@
     "heic-to": "^1.6.7",
     "js-md5": "^0.11.0",
     "lucide-static": "^1.85.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "qr-code-styling": "^1.9.2",
     "tailwindcss": "^4.3.5"
   },

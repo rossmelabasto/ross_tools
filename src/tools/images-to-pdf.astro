@@ -1,0 +1,123 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Segmented from '../components/ui/Segmented.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { files: 'Imágenes', empty: 'Elegir o soltar imágenes o fotos', many: '{n} imágenes agregadas', hint: 'JPG, PNG, WebP o HEIC del iPhone · una página por imagen',
+    page: 'Tamaño de página', fit: 'Igual a la imagen', margin: 'Margen', none: 'Sin margen', small: 'Pequeño', big: 'Grande',
+    make: 'Crear PDF', clear: 'Vaciar lista', privacy: 'Tus fotos no salen de tu equipo: el PDF se arma en tu navegador.' },
+  en: { files: 'Images', empty: 'Choose or drop images or photos', many: '{n} images added', hint: 'JPG, PNG, WebP or iPhone HEIC · one page per image',
+    page: 'Page size', fit: 'Same as image', margin: 'Margin', none: 'No margin', small: 'Small', big: 'Large',
+    make: 'Create PDF', clear: 'Clear list', privacy: 'Your photos never leave your device: the PDF is built in your browser.' },
+}[lang];
+---
+<FileField id="files" label={T.files} empty={T.empty} many={T.many} hint={T.hint} accept="image/*,.heic,.heif" multiple />
+<ol id="list" class="mt-4 space-y-2"></ol>
+<div class="mt-4 grid gap-4 sm:grid-cols-2">
+  <div><span class="label">{T.page}</span>
+    <Segmented id="size" label={T.page} value={lang === 'en' ? 'letter' : 'a4'} options={[
+      { value: 'a4', label: 'A4' }, { value: 'letter', label: lang === 'en' ? 'Letter' : 'Carta' }, { value: 'fit', label: T.fit },
+    ]} /></div>
+  <div><span class="label">{T.margin}</span>
+    <Segmented id="margin" label={T.margin} value="20" options={[
+      { value: '0', label: T.none }, { value: '20', label: T.small }, { value: '50', label: T.big },
+    ]} /></div>
+</div>
+<div class="mt-4 flex flex-wrap gap-2">
+  <button id="make" type="button" class="btn-primary" disabled><Icon name="FileImage" size={16} /> <span>{T.make}</span></button>
+  <button id="clear" type="button" class="btn" hidden><Icon name="Trash2" size={16} /> {T.clear}</button>
+</div>
+<p id="status" class="mt-2 text-sm" role="status"></p>
+<p class="mt-2 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+
+<script>
+  import { pdfLib } from '../lib/pdf';
+  import { fileList } from '../lib/file-list';
+  import { downloadBlob, decodeImage } from '../lib/files';
+  import { formatBytes } from '../lib/image-client';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { up: 'Move up', down: 'Move down', remove: 'Remove', working: 'Building PDF…', done: 'Done', pages: 'pages', bad: 'Could not read' }
+               : { up: 'Subir', down: 'Bajar', remove: 'Quitar', working: 'Armando el PDF…', done: 'Listo', pages: 'páginas', bad: 'No se pudo leer' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const radio = (n: string) => (document.querySelector(`input[name=${n}]:checked`) as HTMLInputElement).value;
+  const input = $<HTMLInputElement>('files'), status = $('status');
+  const list = fileList($('list'), L, () => {
+    $<HTMLButtonElement>('make').disabled = list.items.length === 0;
+    $('clear').hidden = list.items.length === 0;
+  });
+
+  // Tamaños en puntos PDF (1 pt = 1/72 de pulgada)
+  const SIZES: Record<string, [number, number]> = { a4: [595.28, 841.89], letter: [612, 792] };
+  const MAX_SIDE = 2400; // px: suficiente para imprimir a página completa (~200 ppp) sin inflar el PDF
+
+  input.addEventListener('change', async () => {
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    const items = await Promise.all(files.map(async (file) => {
+      try {
+        const bmp = await decodeImage(file);
+        // Miniatura chica para la lista
+        const s = 96 / Math.max(bmp.width, bmp.height);
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s));
+        c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+        const thumb = c.toDataURL('image/jpeg', 0.7);
+        const detail = `${bmp.width}×${bmp.height} · ${formatBytes(file.size)}`;
+        bmp.close();
+        return { file, thumb, detail };
+      } catch { return { file, detail: `⚠ ${L.bad}` }; }
+    }));
+    list.add(items);
+  });
+  $('clear').addEventListener('click', () => list.clear());
+
+  // Pasa cada imagen a JPEG (pdf-lib solo inserta JPG y PNG) con fondo blanco, limitando el tamaño
+  async function toJpeg(file: File) {
+    const bmp = await decodeImage(file);
+    const s = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const c = new OffscreenCanvas(Math.round(bmp.width * s), Math.round(bmp.height * s));
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height };
+  }
+
+  $('make').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('make'), label = btn.querySelector('span')!, original = label.textContent;
+    btn.disabled = true; label.textContent = L.working; status.className = 'mt-2 text-sm'; status.textContent = '';
+    try {
+      const { PDFDocument } = await pdfLib();
+      const doc = await PDFDocument.create();
+      const size = radio('size'), margin = Number(radio('margin'));
+      for (const it of list.items) {
+        const img = await toJpeg(it.file);
+        const jpg = await doc.embedJpg(img.bytes);
+        let pw: number, ph: number;
+        if (size === 'fit') { pw = img.w * 0.75 + margin * 2; ph = img.h * 0.75 + margin * 2; } // px → pt aprox. a 96 ppp
+        else {
+          [pw, ph] = SIZES[size];
+          if (img.w > img.h) [pw, ph] = [ph, pw]; // foto horizontal → página horizontal
+        }
+        const page = doc.addPage([pw, ph]);
+        // Encajar la imagen dentro del área útil sin deformarla, centrada
+        const aw = pw - margin * 2, ah = ph - margin * 2;
+        const s = Math.min(aw / img.w, ah / img.h);
+        const w = img.w * s, h = img.h * s;
+        page.drawImage(jpg, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+      }
+      const bytes = await doc.save();
+      downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), en ? 'images.pdf' : 'imagenes.pdf');
+      status.className = 'mt-2 text-sm text-success';
+      status.textContent = `${L.done}: ${doc.getPageCount()} ${L.pages} · ${formatBytes(bytes.length)}`;
+    } catch (e) {
+      status.className = 'mt-2 text-sm text-danger';
+      status.textContent = String((e as Error).message);
+    } finally { btn.disabled = list.items.length === 0; label.textContent = original; }
+  });
+</script>

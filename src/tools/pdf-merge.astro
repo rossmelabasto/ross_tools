@@ -1,0 +1,76 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { files: 'Archivos PDF', empty: 'Elegir o soltar PDFs', many: '{n} PDFs agregados', hint: 'Puedes agregar más en varias tandas · el orden se cambia con las flechas',
+    merge: 'Unir PDF', clear: 'Vaciar lista', privacy: 'Los PDF no salen de tu equipo: se unen en tu navegador.' },
+  en: { files: 'PDF files', empty: 'Choose or drop PDFs', many: '{n} PDFs added', hint: 'You can add more in several batches · reorder with the arrows',
+    merge: 'Merge PDF', clear: 'Clear list', privacy: 'Your PDFs never leave your device: they are merged in your browser.' },
+}[lang];
+---
+<FileField id="files" label={T.files} empty={T.empty} many={T.many} hint={T.hint} accept="application/pdf,.pdf" multiple />
+<ol id="list" class="mt-4 space-y-2"></ol>
+<div class="mt-4 flex flex-wrap gap-2">
+  <button id="merge" type="button" class="btn-primary" disabled><Icon name="Merge" size={16} /> <span>{T.merge}</span></button>
+  <button id="clear" type="button" class="btn" hidden><Icon name="Trash2" size={16} /> {T.clear}</button>
+</div>
+<p id="status" class="mt-2 text-sm" role="status"></p>
+<p class="mt-2 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+
+<script>
+  import { pdfLib, pdfError } from '../lib/pdf';
+  import { fileList } from '../lib/file-list';
+  import { downloadBlob } from '../lib/files';
+  import { formatBytes } from '../lib/image-client';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { up: 'Move up', down: 'Move down', remove: 'Remove', pages: 'pages', working: 'Merging…', done: 'Done', bad: 'could not be read' }
+               : { up: 'Subir', down: 'Bajar', remove: 'Quitar', pages: 'páginas', working: 'Uniendo…', done: 'Listo', bad: 'no se pudo leer' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = $<HTMLInputElement>('files'), status = $('status');
+  const list = fileList($('list'), L, () => {
+    $<HTMLButtonElement>('merge').disabled = list.items.length < 2;
+    $('clear').hidden = list.items.length === 0;
+  });
+
+  // Cada tanda de archivos se agrega al final (y se cuenta cuántas páginas tiene cada uno)
+  input.addEventListener('change', async () => {
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    const { PDFDocument } = await pdfLib();
+    const items = await Promise.all(files.map(async (file) => {
+      try {
+        const doc = await PDFDocument.load(await file.arrayBuffer());
+        return { file, detail: `${doc.getPageCount()} ${L.pages} · ${formatBytes(file.size)}` };
+      } catch (e) { return { file, detail: `⚠ ${pdfError(e, en)}` }; }
+    }));
+    list.add(items);
+  });
+  $('clear').addEventListener('click', () => list.clear());
+
+  $('merge').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('merge'), label = btn.querySelector('span')!, original = label.textContent;
+    btn.disabled = true; label.textContent = L.working; status.textContent = ''; status.className = 'mt-2 text-sm';
+    try {
+      const { PDFDocument } = await pdfLib();
+      const out = await PDFDocument.create();
+      for (const it of list.items) {
+        let src;
+        try { src = await PDFDocument.load(await it.file.arrayBuffer()); }
+        catch (e) { throw new Error(`${it.file.name}: ${pdfError(e, en)}`); }
+        // copyPages copia las páginas con todo lo que usan (fuentes, imágenes) al documento nuevo
+        const pages = await out.copyPages(src, src.getPageIndices());
+        pages.forEach((p) => out.addPage(p));
+      }
+      const bytes = await out.save();
+      downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), en ? 'merged.pdf' : 'unido.pdf');
+      status.className = 'mt-2 text-sm text-success';
+      status.textContent = `${L.done}: ${out.getPageCount()} ${L.pages} · ${formatBytes(bytes.length)}`;
+    } catch (e) {
+      status.className = 'mt-2 text-sm text-danger';
+      status.textContent = (e as Error).message;
+    } finally { btn.disabled = list.items.length < 2; label.textContent = original; }
+  });
+</script>

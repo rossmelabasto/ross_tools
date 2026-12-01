@@ -1,0 +1,173 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Archivo PDF', empty: 'Elegir o soltar un PDF', hint: 'Gira, borra, reordena, extrae o divide sus páginas',
+    all: 'Seleccionar todo', none: 'Quitar selección', save: 'Descargar PDF', extract: 'Extraer seleccionadas', split: 'Dividir en archivos (ZIP)',
+    help: 'Toca una página para seleccionarla. Usa las flechas para moverla, el botón de girar y la papelera para borrarla.',
+    privacy: 'El PDF no sale de tu equipo: se edita en tu navegador.' },
+  en: { file: 'PDF file', empty: 'Choose or drop a PDF', hint: 'Rotate, delete, reorder, extract or split its pages',
+    all: 'Select all', none: 'Clear selection', save: 'Download PDF', extract: 'Extract selected', split: 'Split into files (ZIP)',
+    help: 'Tap a page to select it. Use the arrows to move it, the rotate button, and the bin to delete it.',
+    privacy: 'Your PDF never leaves your device: it is edited in your browser.' },
+}[lang];
+---
+<FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="application/pdf,.pdf" />
+<div id="tools" class="mt-4 hidden space-y-3">
+  <p class="text-sm text-muted">{T.help}</p>
+  <div class="flex flex-wrap gap-2">
+    <button id="sel-all" type="button" class="btn"><Icon name="Check" size={16} /> {T.all}</button>
+    <button id="sel-none" type="button" class="btn">{T.none}</button>
+  </div>
+  <ol id="grid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></ol>
+  <div class="flex flex-wrap gap-2">
+    <button id="save" type="button" class="btn-primary"><Icon name="Download" size={16} /> <span>{T.save}</span></button>
+    <button id="extract" type="button" class="btn" disabled><Icon name="FileOutput" size={16} /> <span>{T.extract}</span></button>
+    <button id="split" type="button" class="btn"><Icon name="Scissors" size={16} /> <span>{T.split}</span></button>
+  </div>
+  <p id="status" class="text-sm" role="status"></p>
+</div>
+<p class="mt-2 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+
+<script>
+  import { pdfLib, openForRender, renderPage, thumbScale, pdfError } from '../lib/pdf';
+  import { downloadBlob, zipBlob, baseName } from '../lib/files';
+  import { formatBytes } from '../lib/image-client';
+  const en = document.documentElement.lang === 'en';
+  const L = en
+    ? { page: 'Page', rotate: 'Rotate', del: 'Delete', restore: 'Restore', left: 'Move left', right: 'Move right', working: 'Working…', done: 'Done', pages: 'pages', nothing: 'There are no pages left.' }
+    : { page: 'Página', rotate: 'Girar', del: 'Borrar', restore: 'Restaurar', left: 'Mover a la izquierda', right: 'Mover a la derecha', working: 'Procesando…', done: 'Listo', pages: 'páginas', nothing: 'No quedan páginas.' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const grid = $('grid'), status = $('status');
+
+  // Estado: una entrada por página, en el orden actual
+  interface Pg { index: number; rot: number; deleted: boolean; selected: boolean; thumb: string }
+  let pages: Pg[] = [];
+  let bytes: ArrayBuffer | null = null;
+  let name = 'documento';
+
+  const svg = (d: string) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    left: svg('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'), right: svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
+    rot: svg('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+    del: svg('<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>'),
+    undo: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>'),
+  };
+
+  function draw() {
+    grid.replaceChildren(...pages.map((p, i) => {
+      const li = document.createElement('li');
+      li.className = `card relative flex flex-col gap-2 p-2 transition ${p.selected ? 'border-accent ring-2 ring-accent/40' : ''} ${p.deleted ? 'opacity-40' : ''}`;
+      const sel = document.createElement('button');
+      sel.type = 'button';
+      sel.className = 'grid aspect-[3/4] place-items-center overflow-hidden rounded bg-bg-3';
+      sel.setAttribute('aria-pressed', String(p.selected));
+      sel.setAttribute('aria-label', `${L.page} ${p.index + 1}`);
+      const img = document.createElement('img');
+      img.src = p.thumb; img.alt = '';
+      img.className = 'max-h-full max-w-full bg-white shadow transition-transform';
+      img.style.transform = `rotate(${p.rot}deg)`;
+      sel.append(img);
+      sel.addEventListener('click', () => { p.selected = !p.selected; draw(); });
+      // Número de página como etiqueta sobre la miniatura (deja todo el ancho para los botones)
+      const num = document.createElement('span');
+      num.className = 'pointer-events-none absolute left-3 top-3 rounded-md bg-bg/85 px-1.5 text-xs font-semibold';
+      num.textContent = String(p.index + 1);
+      // 4 botones en una cuadrícula que ocupa el ancho de la tarjeta: entran incluso a 320 px
+      const bar = document.createElement('div');
+      bar.className = 'grid grid-cols-4 gap-1';
+      const actions: [string, string, boolean, () => void][] = [
+        [IC.left, L.left, i === 0, () => { [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]]; }],
+        [IC.rot, L.rotate, false, () => { p.rot = (p.rot + 90) % 360; }],
+        [p.deleted ? IC.undo : IC.del, p.deleted ? L.restore : L.del, false, () => { p.deleted = !p.deleted; if (p.deleted) p.selected = false; }],
+        [IC.right, L.right, i === pages.length - 1, () => { [pages[i + 1], pages[i]] = [pages[i], pages[i + 1]]; }],
+      ];
+      for (const [icon, label, disabled, fn] of actions) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn min-w-0 px-0 py-1'; b.innerHTML = icon; b.disabled = disabled;
+        b.title = label; b.setAttribute('aria-label', `${label} (${L.page} ${p.index + 1})`);
+        b.addEventListener('click', () => { fn(); draw(); });
+        bar.append(b);
+      }
+      li.append(sel, num, bar);
+      return li;
+    }));
+    $<HTMLButtonElement>('extract').disabled = !pages.some((p) => p.selected && !p.deleted);
+  }
+
+  $('file').addEventListener('change', async () => {
+    const file = $<HTMLInputElement>('file').files?.[0];
+    if (!file) return;
+    status.className = 'text-sm'; status.textContent = L.working;
+    $('tools').classList.remove('hidden');
+    grid.replaceChildren();
+    try {
+      bytes = await file.arrayBuffer();
+      name = baseName(file.name);
+      const doc = await openForRender(bytes);
+      pages = [];
+      // Miniaturas una a una (y se van mostrando), para no bloquear con PDFs largos
+      for (let n = 1; n <= doc.numPages; n++) {
+        const canvas = await renderPage(doc, n, await thumbScale(doc, n, 180));
+        pages.push({ index: n - 1, rot: 0, deleted: false, selected: false, thumb: canvas.toDataURL('image/jpeg', 0.75) });
+        if (n % 4 === 0 || n === doc.numPages) draw();
+      }
+      doc.loadingTask.destroy(); // libera el worker de pdf.js y la memoria del documento
+      status.textContent = `${pages.length} ${L.pages}`;
+    } catch (e) {
+      status.className = 'text-sm text-danger'; status.textContent = pdfError(e, en);
+    }
+  });
+  $('sel-all').addEventListener('click', () => { pages.forEach((p) => (p.selected = !p.deleted)); draw(); });
+  $('sel-none').addEventListener('click', () => { pages.forEach((p) => (p.selected = false)); draw(); });
+
+  // Arma un PDF nuevo con las páginas indicadas, en ese orden, aplicando su giro
+  async function build(list: Pg[]) {
+    const { PDFDocument, degrees } = await pdfLib();
+    const src = await PDFDocument.load(bytes!);
+    const out = await PDFDocument.create();
+    const copied = await out.copyPages(src, list.map((p) => p.index));
+    copied.forEach((pg, k) => {
+      // Se suma al giro que la página ya traía de origen
+      pg.setRotation(degrees((pg.getRotation().angle + list[k].rot) % 360));
+      out.addPage(pg);
+    });
+    return out.save();
+  }
+
+  async function act(btnId: string, job: () => Promise<void>) {
+    const btn = $<HTMLButtonElement>(btnId), label = btn.querySelector('span')!, original = label.textContent;
+    btn.disabled = true; label.textContent = L.working; status.className = 'text-sm';
+    try { await job(); }
+    catch (e) { status.className = 'text-sm text-danger'; status.textContent = (e as Error).message; }
+    finally { btn.disabled = false; label.textContent = original; draw(); }
+  }
+  const kept = () => pages.filter((p) => !p.deleted);
+
+  $('save').addEventListener('click', () => act('save', async () => {
+    if (!kept().length) throw new Error(L.nothing);
+    const out = await build(kept());
+    downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), `${name}-${en ? 'edited' : 'editado'}.pdf`);
+    status.className = 'text-sm text-success'; status.textContent = `${L.done}: ${kept().length} ${L.pages} · ${formatBytes(out.length)}`;
+  }));
+  $('extract').addEventListener('click', () => act('extract', async () => {
+    const sel = kept().filter((p) => p.selected);
+    const out = await build(sel);
+    downloadBlob(new Blob([out as BlobPart], { type: 'application/pdf' }), `${name}-${en ? 'pages' : 'paginas'}.pdf`);
+    status.className = 'text-sm text-success'; status.textContent = `${L.done}: ${sel.length} ${L.pages} · ${formatBytes(out.length)}`;
+  }));
+  // Dividir: un PDF por página, todos dentro de un ZIP
+  $('split').addEventListener('click', () => act('split', async () => {
+    if (!kept().length) throw new Error(L.nothing);
+    const files = [];
+    for (const [k, p] of kept().entries()) {
+      files.push({ name: `${name}-${String(k + 1).padStart(3, '0')}.pdf`, data: await build([p]) });
+    }
+    const zip = await zipBlob(files);
+    downloadBlob(zip, `${name}-${en ? 'pages' : 'paginas'}.zip`);
+    status.className = 'text-sm text-success'; status.textContent = `${L.done}: ${files.length} PDF · ${formatBytes(zip.size)}`;
+  }));
+</script>

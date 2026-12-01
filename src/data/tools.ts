@@ -6,7 +6,7 @@ import type * as lucide from 'lucide-static';
 
 export type IconName = keyof typeof lucide;
 
-export type Category = 'qr' | 'image' | 'text' | 'dev';
+export type Category = 'qr' | 'image' | 'pdf' | 'text' | 'dev';
 
 interface Locale {
   slug: string; // ruta (sin /en)
@@ -20,6 +20,7 @@ export interface Tool { id: string; category: Category; icon: IconName; es: Loca
 export const categories: Record<Category, { icon: IconName } & Record<Lang, string>> = {
   qr: { icon: 'QrCode', es: 'QR', en: 'QR' },
   image: { icon: 'Image', es: 'Imágenes', en: 'Images' },
+  pdf: { icon: 'FileText', es: 'PDF y documentos', en: 'PDF and documents' },
   text: { icon: 'Type', es: 'Texto', en: 'Text' },
   dev: { icon: 'CodeXml', es: 'Desarrollo', en: 'Developer' },
 };
@@ -51,6 +52,42 @@ export const tools: Tool[] = [
     en: { slug: 'image-editor', name: 'Quick image editor', title: 'Online image editor: crop, rotate, resize and reduce file size',
       description: 'Crop, rotate, resize, adjust brightness and shrink a photo to the KB you need. It also strips the GPS location.',
       keywords: ['edit', 'crop', 'rotate', 'flip', 'resize', 'resolution', 'file size', 'kb', 'brightness', 'contrast', 'gps', 'metadata', 'exif'] },
+  },
+  {
+    id: 'pdf-merge', category: 'pdf', icon: 'Merge',
+    es: { slug: 'unir-pdf', name: 'Unir PDF', title: 'Unir PDF gratis: juntar varios PDF en uno',
+      description: 'Junta varios PDF en uno solo y elige el orden. Sin subirlos a ningún servidor.',
+      keywords: ['unir', 'juntar', 'combinar', 'pdf', 'merge', 'fusionar'] },
+    en: { slug: 'merge-pdf', name: 'Merge PDF', title: 'Merge PDF for free: combine several PDFs into one',
+      description: 'Combine several PDFs into one and choose the order. Nothing is uploaded to any server.',
+      keywords: ['merge', 'combine', 'join', 'pdf'] },
+  },
+  {
+    id: 'pdf-organize', category: 'pdf', icon: 'LayoutGrid',
+    es: { slug: 'organizar-pdf', name: 'Organizar y dividir PDF', title: 'Dividir PDF, extraer, rotar, ordenar y borrar páginas',
+      description: 'Ve las páginas de un PDF en miniatura para girarlas, borrarlas, reordenarlas, extraer algunas o dividirlo en varios archivos.',
+      keywords: ['dividir', 'separar', 'extraer', 'rotar', 'girar', 'ordenar', 'borrar', 'páginas', 'pdf', 'split'] },
+    en: { slug: 'organize-pdf', name: 'Organize and split PDF', title: 'Split PDF, extract, rotate, reorder and delete pages',
+      description: 'See a PDF as thumbnails to rotate, delete, reorder or extract pages, or split it into several files.',
+      keywords: ['split', 'extract', 'rotate', 'reorder', 'delete', 'pages', 'pdf', 'organize'] },
+  },
+  {
+    id: 'images-to-pdf', category: 'pdf', icon: 'FileImage',
+    es: { slug: 'imagenes-a-pdf', name: 'Imágenes a PDF', title: 'Convertir imágenes o fotos a PDF (JPG, PNG, HEIC)',
+      description: 'Junta fotos o escaneos del celular en un solo PDF, en A4, carta o al tamaño de cada imagen.',
+      keywords: ['imagen', 'foto', 'jpg', 'png', 'heic', 'pdf', 'escaneo', 'convertir'] },
+    en: { slug: 'images-to-pdf', name: 'Images to PDF', title: 'Convert images or photos to PDF (JPG, PNG, HEIC)',
+      description: 'Put photos or phone scans into a single PDF, in A4, Letter or each image’s own size.',
+      keywords: ['image', 'photo', 'jpg', 'png', 'heic', 'pdf', 'scan', 'convert'] },
+  },
+  {
+    id: 'pdf-to-images', category: 'pdf', icon: 'Images',
+    es: { slug: 'pdf-a-imagenes', name: 'PDF a imágenes', title: 'Convertir PDF a JPG o PNG (cada página una imagen)',
+      description: 'Convierte cada página de un PDF en una imagen JPG o PNG, en resolución de pantalla o de impresión.',
+      keywords: ['pdf', 'jpg', 'png', 'imagen', 'convertir', 'páginas'] },
+    en: { slug: 'pdf-to-images', name: 'PDF to images', title: 'Convert PDF to JPG or PNG (one image per page)',
+      description: 'Turn every page of a PDF into a JPG or PNG image, at screen or print resolution.',
+      keywords: ['pdf', 'jpg', 'png', 'image', 'convert', 'pages'] },
   },
   {
     id: 'sign', category: 'text', icon: 'Megaphone',

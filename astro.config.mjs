@@ -20,6 +20,6 @@ export default defineConfig({
     worker: { format: 'es' },
     // Los codificadores WebAssembly de jSquash cargan su .wasm con new URL(): el pre-empaquetado
     // de Vite en desarrollo rompe esas rutas, así que se excluyen
-    optimizeDeps: { exclude: ['@jsquash/avif', '@jsquash/jpeg', '@jsquash/webp', '@jsquash/oxipng', 'heic-to'] },
+    optimizeDeps: { exclude: ['@jsquash/avif', '@jsquash/jpeg', '@jsquash/webp', '@jsquash/oxipng', 'heic-to', 'pdfjs-dist'] },
   },
 });
