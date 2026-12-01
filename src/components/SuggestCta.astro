@@ -1,0 +1,16 @@
+---
+// Llamado a sugerir una herramienta (al final del índice y de cada herramienta)
+import Icon from './ui/Icon.astro';
+import { ui, suggestPath, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+---
+<aside class="mt-10 flex flex-col gap-4 rounded-xl border border-dashed border-line p-5 sm:flex-row sm:items-center">
+  <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-text"><Icon name="Lightbulb" size={22} /></span>
+  <div class="min-w-0 flex-1">
+    <p class="font-display text-lg font-semibold">{t.suggestCta}</p>
+    <p class="text-sm text-muted">{t.suggestCtaText}</p>
+  </div>
+  <a href={suggestPath[lang]} class="btn-primary shrink-0"><Icon name="MessageSquarePlus" size={16} /> {t.suggestBtn}</a>
+</aside>

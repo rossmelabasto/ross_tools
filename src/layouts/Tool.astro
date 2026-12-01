@@ -5,6 +5,7 @@ import { tools, categories, toolById, toolUrl } from '../data/tools';
 import { ui, prefix, type Lang } from '../i18n';
 import ToolCard from '../components/ToolCard.astro';
 import Icon from '../components/ui/Icon.astro';
+import SuggestCta from '../components/SuggestCta.astro';
 
 interface Props { id: string; lang: Lang }
 const { id, lang } = Astro.props;
@@ -46,5 +47,6 @@ const jsonLd = {
         <li><ToolCard tool={x} lang={lang} /></li>
       ))}
     </ul>
+    <SuggestCta lang={lang} />
   </section>
 </Base>

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import { tools, categories, type Category } from '../data/tools';
 import ToolCard from './ToolCard.astro';
 import Icon from './ui/Icon.astro';
+import SuggestCta from './SuggestCta.astro';
 import { ui, type Lang } from '../i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -34,6 +35,7 @@ const order = Object.keys(categories) as Category[];
     </section>
   ))}
   <p id="no-results" class="mt-8 hidden text-muted">{t.noResults}</p>
+  <SuggestCta lang={lang} />
 </Base>
 
 <script>

@@ -1,0 +1,12 @@
+// Configuración de Cloudflare Pages (proyecto ross-tools). Con este archivo en el repo, los
+// "bindings" (como la base D1) se definen aquí y no en el panel. Los secretos NO van aquí:
+// se cargan en Pages → Settings → Variables and Secrets (ver README → Sugerencias).
+{
+  "name": "ross-tools",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    // database_id no es un secreto: sin credenciales de la cuenta no da acceso a nada
+    { "binding": "DB", "database_name": "ross-tools", "database_id": "9b491141-dbef-44e8-89b3-4ec82a59082c" }
+  ]
+}

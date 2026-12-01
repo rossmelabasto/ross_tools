@@ -1,0 +1,95 @@
+---
+// Formulario de sugerencias. Envía a /api/suggest (functions/api/suggest.ts).
+// Turnstile: el script de Cloudflare dibuja el widget y agrega al formulario el campo
+// oculto "cf-turnstile-response", que el servidor verifica con la clave secreta.
+import Base from '../layouts/Base.astro';
+import Icon from './ui/Icon.astro';
+import { ui, suggestPath, prefix, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+// La clave del sitio de Turnstile es pública (va en el HTML). En pruebas locales se usa la
+// clave de prueba oficial de Cloudflare, que siempre pasa: PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7UIrAhav'; // widget "tools.rossmel.com"
+---
+<Base lang={lang} title={t.suggestTitle} description={t.suggestDesc} altPath={suggestPath[lang === 'es' ? 'en' : 'es']}>
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <nav class="mb-4 flex items-center gap-1.5 text-sm text-muted">
+    <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> <Icon name="ChevronRight" size={14} /> <span>{t.suggestH1}</span>
+  </nav>
+  <h1 class="flex items-center gap-3 font-display text-3xl font-bold sm:text-4xl">
+    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink sm:size-12"><Icon name="Lightbulb" size={24} /></span>
+    <span class="min-w-0">{t.suggestH1}</span>
+  </h1>
+  <p class="mt-2 max-w-2xl text-muted">{t.suggestLead}</p>
+
+  <form id="suggest" class="mt-6 max-w-xl space-y-4" novalidate data-errors={JSON.stringify(t.suggestErrors)}>
+    <input type="hidden" name="lang" value={lang} />
+    <!-- Campo trampa: oculto para personas (y para lectores de pantalla); los bots lo llenan -->
+    <div class="hidden" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+    <div>
+      <label class="label" for="text">{t.suggestText}</label>
+      <textarea id="text" name="text" class="field min-h-32" required minlength="3" maxlength="500" placeholder={t.suggestPh}></textarea>
+      <p class="mt-1 text-right text-xs text-muted"><span id="count">0</span>/500</p>
+    </div>
+    <div>
+      <label class="label" for="email">{t.suggestEmail}</label>
+      <input id="email" name="email" type="email" class="field" maxlength="200" autocomplete="email" />
+    </div>
+    <div class="cf-turnstile min-h-[65px]" data-sitekey={SITE_KEY} data-language={lang} data-theme="auto"></div>
+    <button id="send" type="submit" class="btn-primary"><Icon name="Send" size={16} /> <span>{t.suggestSend}</span></button>
+    <p id="status" class="text-sm" role="status" aria-live="polite"></p>
+    <p class="flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{t.suggestPrivacy}</p>
+  </form>
+
+  <div id="done" class="card mt-6 hidden max-w-xl items-center gap-3" role="status">
+    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink"><Icon name="Check" size={20} /></span>
+    <p class="flex-1 font-semibold">{t.suggestOk}</p>
+    <button id="again" type="button" class="btn">{t.suggestAnother}</button>
+  </div>
+</Base>
+
+<script>
+  declare const turnstile: { reset: () => void } | undefined;
+  const en = document.documentElement.lang === 'en';
+  const form = document.getElementById('suggest') as HTMLFormElement;
+  const send = document.getElementById('send') as HTMLButtonElement;
+  const status = document.getElementById('status')!;
+  const text = document.getElementById('text') as HTMLTextAreaElement;
+  const errors = JSON.parse(form.dataset.errors!) as Record<string, string>;
+
+  text.addEventListener('input', () => (document.getElementById('count')!.textContent = String(text.value.length)));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (text.value.trim().length < 3) { status.className = 'text-sm text-danger'; status.textContent = errors.invalid_text; text.focus(); return; }
+    const label = send.querySelector('span')!;
+    const original = label.textContent;
+    send.disabled = true;
+    label.textContent = en ? 'Sending…' : 'Enviando…';
+    status.textContent = '';
+    try {
+      const res = await fetch('/api/suggest', { method: 'POST', body: new FormData(form) });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!body.ok) throw new Error(body.error ?? 'default');
+      form.reset();
+      form.hidden = true;
+      document.getElementById('done')!.classList.replace('hidden', 'flex');
+    } catch (err) {
+      status.className = 'text-sm text-danger';
+      status.textContent = errors[(err as Error).message] ?? errors.default;
+      if (typeof turnstile !== 'undefined') turnstile.reset(); // cada token de Turnstile sirve una sola vez
+    } finally {
+      send.disabled = false;
+      label.textContent = original;
+    }
+  });
+
+  document.getElementById('again')!.addEventListener('click', () => {
+    form.hidden = false;
+    document.getElementById('done')!.classList.replace('flex', 'hidden');
+    document.getElementById('count')!.textContent = '0';
+    if (typeof turnstile !== 'undefined') turnstile.reset();
+    text.focus();
+  });
+</script>

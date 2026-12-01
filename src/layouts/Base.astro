@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { ui, prefix, type Lang } from '../i18n';
+import { ui, prefix, suggestPath, type Lang } from '../i18n';
 import Icon from '../components/ui/Icon.astro';
 
 interface Props {
@@ -89,7 +89,7 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       <div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-muted">
         <p>{t.footer}</p>
         <p>
-          {t.madeBy} <a class="underline hover:text-accent-text" href="https://portfolio.rossmel.com">Rossmel</a>{' · '}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools">{t.openSource}</a>
+          <a class="underline hover:text-accent-text" href={suggestPath[lang]}>{t.suggestBtn}</a>{' · '}{t.madeBy} <a class="underline hover:text-accent-text" href="https://portfolio.rossmel.com">Rossmel</a>{' · '}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools">{t.openSource}</a>
         </p>
       </div>
     </footer>
