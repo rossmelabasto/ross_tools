@@ -12,8 +12,9 @@ import base64 from '../tools/base64.astro';
 import url from '../tools/url.astro';
 import hash from '../tools/hash.astro';
 import images from '../tools/images.astro';
+import editor from '../tools/editor.astro';
 
-const components = { qr, images, sign, counter, convert, diff, json, base64, url, hash };
+const components = { qr, images, editor, sign, counter, convert, diff, json, base64, url, hash };
 interface Props { id: keyof typeof components | string; lang: Lang }
 const { id, lang } = Astro.props;
 const Component = components[id as keyof typeof components];

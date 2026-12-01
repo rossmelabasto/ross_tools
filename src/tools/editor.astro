@@ -1,0 +1,315 @@
+---
+import type { Lang } from '../i18n';
+import Segmented from '../components/ui/Segmented.astro';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Imagen', empty: 'Elegir o soltar una imagen', hint: 'JPG, PNG, WebP, AVIF o HEIC del iPhone',
+    crop: 'Recortar', free: 'Libre', resetCrop: 'Sin recorte', rotL: 'Girar a la izquierda', rotR: 'Girar a la derecha', flipH: 'Voltear horizontal', flipV: 'Voltear vertical',
+    adjust: 'Ajustes', brightness: 'Brillo', contrast: 'Contraste', saturate: 'Saturación', gray: 'Blanco y negro', resetAdj: 'Restablecer',
+    size: 'Tamaño', width: 'Ancho (px)', height: 'Alto (px)', lock: 'Mantener proporción',
+    export: 'Descargar', format: 'Formato', quality: 'Calidad', target: 'Peso máximo (KB)', targetPh: 'Sin límite', download: 'Descargar imagen',
+    meta: 'Metadatos de la foto', metaNone: 'Esta imagen no trae ubicación, cámara ni fecha.', metaGone: 'La imagen que descargues sale sin ninguno de estos datos.',
+    gps: 'Ubicación GPS', camera: 'Cámara', date: 'Fecha', software: 'Programa', original: 'Original', preview: 'Vista previa de la imagen' },
+  en: { file: 'Image', empty: 'Choose or drop an image', hint: 'JPG, PNG, WebP, AVIF or iPhone HEIC',
+    crop: 'Crop', free: 'Free', resetCrop: 'No crop', rotL: 'Rotate left', rotR: 'Rotate right', flipH: 'Flip horizontal', flipV: 'Flip vertical',
+    adjust: 'Adjustments', brightness: 'Brightness', contrast: 'Contrast', saturate: 'Saturation', gray: 'Black and white', resetAdj: 'Reset',
+    size: 'Size', width: 'Width (px)', height: 'Height (px)', lock: 'Keep aspect ratio',
+    export: 'Download', format: 'Format', quality: 'Quality', target: 'Max file size (KB)', targetPh: 'No limit', download: 'Download image',
+    meta: 'Photo metadata', metaNone: 'This image has no location, camera or date.', metaGone: 'The image you download has none of this data.',
+    gps: 'GPS location', camera: 'Camera', date: 'Date', software: 'Software', original: 'Original', preview: 'Image preview' },
+}[lang];
+const sliders = [['brightness', T.brightness, 'Sun'], ['contrast', T.contrast, 'Contrast'], ['saturate', T.saturate, 'Droplet']] as const;
+---
+<FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="image/*,.heic,.heif" />
+
+<div id="editor" class="mt-6 hidden gap-6 lg:grid-cols-[1fr_20rem]">
+  <!-- Vista previa: canvas con la imagen + capa del recorte encima -->
+  <div class="min-w-0">
+    <div id="stage" class="relative mx-auto w-fit max-w-full touch-none select-none overflow-hidden rounded-xl border border-line bg-[repeating-conic-gradient(#8884_0_25%,transparent_0_50%)] bg-[length:16px_16px]">
+      <canvas id="view" class="block max-w-full" aria-label={T.preview}></canvas>
+      <div id="crop" class="absolute border-2 border-white shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] cursor-move">
+        <!-- Cuadrícula de tercios -->
+        <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,transparent_33%,rgb(255_255_255/0.4)_33%,rgb(255_255_255/0.4)_calc(33%+1px),transparent_calc(33%+1px),transparent_66%,rgb(255_255_255/0.4)_66%,rgb(255_255_255/0.4)_calc(66%+1px),transparent_calc(66%+1px)),linear-gradient(to_bottom,transparent_33%,rgb(255_255_255/0.4)_33%,rgb(255_255_255/0.4)_calc(33%+1px),transparent_calc(33%+1px),transparent_66%,rgb(255_255_255/0.4)_66%,rgb(255_255_255/0.4)_calc(66%+1px),transparent_calc(66%+1px))]"></div>
+        {['nw', 'ne', 'sw', 'se'].map((c) => (
+          <span data-corner={c} class:list={['absolute size-6 rounded-full border-2 border-white bg-accent',
+            c[0] === 'n' ? '-top-3' : '-bottom-3', c[1] === 'w' ? '-left-3' : '-right-3',
+            c === 'nw' || c === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize']}></span>
+        ))}
+      </div>
+    </div>
+    <p id="dims" class="mt-2 text-center text-sm text-muted"></p>
+  </div>
+
+  <!-- Panel de controles -->
+  <div class="space-y-6">
+    <section id="meta" class="card hidden p-3 text-sm">
+      <h2 class="mb-2 flex items-center gap-2 font-semibold"><Icon name="MapPinOff" size={16} class="text-accent-text" />{T.meta}</h2>
+      <dl id="meta-list" class="space-y-1"></dl>
+      <p id="meta-note" class="mt-2 text-xs text-muted"></p>
+    </section>
+    <section>
+      <h2 class="mb-2 flex items-center gap-2 font-display font-semibold"><Icon name="Crop" size={18} class="text-accent-text" />{T.crop}</h2>
+      <Segmented id="ratio" label={T.crop} value="free" options={[
+        { value: 'free', label: T.free }, { value: '1', label: '1:1' }, { value: '0.8', label: '4:5' },
+        { value: '1.7778', label: '16:9' }, { value: '0.5625', label: '9:16' },
+      ]} />
+      <div class="mt-2 flex flex-wrap gap-2">
+        <button type="button" class="btn px-3" id="rot-l" aria-label={T.rotL} title={T.rotL}><Icon name="RotateCcw" size={16} /></button>
+        <button type="button" class="btn px-3" id="rot-r" aria-label={T.rotR} title={T.rotR}><Icon name="RotateCw" size={16} /></button>
+        <button type="button" class="btn px-3" id="flip-h" aria-label={T.flipH} title={T.flipH}><Icon name="FlipHorizontal2" size={16} /></button>
+        <button type="button" class="btn px-3" id="flip-v" aria-label={T.flipV} title={T.flipV}><Icon name="FlipVertical2" size={16} /></button>
+        <button type="button" class="btn" id="reset-crop"><Icon name="Maximize" size={16} /> {T.resetCrop}</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="mb-2 flex items-center gap-2 font-display font-semibold"><Icon name="SlidersHorizontal" size={18} class="text-accent-text" />{T.adjust}</h2>
+      <div class="space-y-3">
+        {sliders.map(([id, label, icon]) => (
+          <div>
+            <label class="label flex items-center gap-1.5" for={id}><Icon name={icon} size={14} />{label}: <output id={`${id}-out`}>100</output>%</label>
+            <input id={id} type="range" min="0" max="200" step="1" value="100" class="w-full" />
+          </div>
+        ))}
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="flex cursor-pointer items-center gap-2 text-sm"><input id="gray" type="checkbox" class="switch" /> {T.gray}</label>
+          <button type="button" class="btn py-1" id="reset-adj"><Icon name="Undo2" size={16} /> {T.resetAdj}</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="mb-2 flex items-center gap-2 font-display font-semibold"><Icon name="Scaling" size={18} class="text-accent-text" />{T.size}</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label" for="out-w">{T.width}</label><input id="out-w" type="number" inputmode="numeric" min="1" max="20000" class="field" /></div>
+        <div><label class="label" for="out-h">{T.height}</label><input id="out-h" type="number" inputmode="numeric" min="1" max="20000" class="field" /></div>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <label class="mr-auto flex cursor-pointer items-center gap-2 text-sm"><input id="lock" type="checkbox" class="switch" checked /> {T.lock}</label>
+        {[25, 50, 75, 100].map((p) => <button type="button" class="btn px-2 py-1" data-pct={p}>{p}%</button>)}
+      </div>
+    </section>
+
+    <section>
+      <h2 class="mb-2 flex items-center gap-2 font-display font-semibold"><Icon name="Download" size={18} class="text-accent-text" />{T.export}</h2>
+      <Segmented id="format" label={T.format} value="jpeg" options={[
+        { value: 'jpeg', label: 'JPG' }, { value: 'webp', label: 'WebP' }, { value: 'avif', label: 'AVIF' }, { value: 'png', label: 'PNG' },
+      ]} />
+      <div id="lossy" class="mt-3 grid grid-cols-2 gap-3">
+        <div><label class="label" for="quality">{T.quality}: <output id="quality-out">85</output></label>
+          <input id="quality" type="range" min="10" max="100" value="85" class="mt-2 w-full" /></div>
+        <div><label class="label" for="target-kb">{T.target}</label>
+          <input id="target-kb" type="number" inputmode="numeric" min="5" class="field" placeholder={T.targetPh} /></div>
+      </div>
+      <button id="download" type="button" class="btn-primary mt-3 w-full"><Icon name="Download" size={16} /> <span>{T.download}</span></button>
+      <p id="result" class="mt-2 text-sm text-muted" role="status"></p>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  import { orientedSize, centeredCrop, resizeCrop, moveCrop, cssFilter, applyAdjust, FULL, NO_ADJUST, type Crop, type Rotation, type Adjust } from '../lib/editor';
+  import { runImageJob, formatBytes, EXT, MIME } from '../lib/image-client';
+  import type { Format } from '../lib/image-worker';
+
+  const en = document.documentElement.lang === 'en';
+  const M = en
+    ? { working: 'Saving…', fits: 'quality', noFit: 'It does not fit that size even at minimum quality; this is the lightest possible.', failed: 'Could not open this image.', gps: 'GPS location', camera: 'Camera', date: 'Date', software: 'Software', none: 'This image has no location, camera or date.', gone: 'The image you download has none of this data.' }
+    : { working: 'Guardando…', fits: 'calidad', noFit: 'No entra en ese peso ni con la calidad mínima; es lo más liviano posible.', failed: 'No se pudo abrir esta imagen.', gps: 'Ubicación GPS', camera: 'Cámara', date: 'Fecha', software: 'Programa', none: 'Esta imagen no trae ubicación, cámara ni fecha.', gone: 'La imagen que descargues sale sin ninguno de estos datos.' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const view = $<HTMLCanvasElement>('view'), stage = $('stage'), cropEl = $('crop');
+  const radio = (name: string) => (document.querySelector(`input[name=${name}]:checked`) as HTMLInputElement).value;
+
+  // ---- Estado ----
+  let src: ImageBitmap | null = null;
+  let fileName = 'imagen';
+  let rot: Rotation = 0, flipH = false, flipV = false;
+  let crop: Crop = { ...FULL };
+  let adj: Adjust = { ...NO_ADJUST };
+  const oSize = () => orientedSize(src!.width, src!.height, rot); // tamaño tras girar
+  const ratio = () => (radio('ratio') === 'free' ? null : Number(radio('ratio')));
+  const cropPx = () => { const o = oSize(); return { w: Math.max(1, Math.round(crop.w * o.w)), h: Math.max(1, Math.round(crop.h * o.h)) }; };
+
+  // Dibuja la imagen girada/volteada en un canvas de w×h (escala libre)
+  function drawOriented(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    const swap = rot % 180 !== 0;
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+    const dw = swap ? h : w, dh = swap ? w : h;
+    ctx.drawImage(src!, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+  }
+
+  // ---- Vista previa ----
+  function renderView() {
+    if (!src) return;
+    const o = oSize();
+    // Tamaño en pantalla: cabe en el ancho disponible y en ~60 % del alto de la ventana
+    const maxW = stage.parentElement!.clientWidth, maxH = Math.max(240, innerHeight * 0.6);
+    const s = Math.min(maxW / o.w, maxH / o.h, 1);
+    const cw = Math.round(o.w * s), ch = Math.round(o.h * s);
+    const dpr = devicePixelRatio || 1; // nitidez en pantallas de alta densidad
+    view.width = Math.round(cw * dpr); view.height = Math.round(ch * dpr);
+    view.style.width = `${cw}px`; view.style.height = `${ch}px`;
+    const ctx = view.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    drawOriented(ctx, view.width, view.height);
+    view.style.filter = cssFilter(adj); // ajustes en vivo con el filtro CSS (rápido, y la capa del recorte no se filtra)
+    placeCrop();
+  }
+  function placeCrop() {
+    Object.assign(cropEl.style, { left: `${crop.x * 100}%`, top: `${crop.y * 100}%`, width: `${crop.w * 100}%`, height: `${crop.h * 100}%` });
+    const c = cropPx();
+    $('dims').textContent = `${c.w} × ${c.h} px`;
+  }
+
+  // ---- Recorte con el dedo o el mouse (Pointer Events: un solo código para ambos) ----
+  let drag: { corner: string | null; startX: number; startY: number; start: Crop } | null = null;
+  const frac = (e: PointerEvent) => { const r = view.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+  cropEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const corner = (e.target as HTMLElement).dataset.corner ?? null;
+    const p = frac(e);
+    drag = { corner, startX: p.x, startY: p.y, start: { ...crop } };
+    cropEl.setPointerCapture(e.pointerId); // sigue recibiendo el movimiento aunque el dedo salga del recuadro
+  });
+  cropEl.addEventListener('pointermove', (e) => {
+    if (!drag || !src) return;
+    const p = frac(e), o = oSize();
+    crop = drag.corner ? resizeCrop(drag.start, drag.corner, p.x, p.y, ratio(), o.w, o.h)
+                       : moveCrop(drag.start, p.x - drag.startX, p.y - drag.startY);
+    placeCrop();
+  });
+  const endDrag = () => { if (drag) { drag = null; syncSize(); } };
+  cropEl.addEventListener('pointerup', endDrag);
+  cropEl.addEventListener('pointercancel', endDrag);
+
+  // ---- Tamaño de salida ----
+  const outW = $<HTMLInputElement>('out-w'), outH = $<HTMLInputElement>('out-h'), lock = $<HTMLInputElement>('lock');
+  function syncSize(pct = 100) { const c = cropPx(); outW.value = String(Math.max(1, Math.round((c.w * pct) / 100))); outH.value = String(Math.max(1, Math.round((c.h * pct) / 100))); }
+  outW.addEventListener('input', () => { if (lock.checked) { const c = cropPx(); outH.value = String(Math.max(1, Math.round((Number(outW.value) * c.h) / c.w))); } });
+  outH.addEventListener('input', () => { if (lock.checked) { const c = cropPx(); outW.value = String(Math.max(1, Math.round((Number(outH.value) * c.w) / c.h))); } });
+  document.querySelectorAll<HTMLButtonElement>('[data-pct]').forEach((b) => b.addEventListener('click', () => syncSize(Number(b.dataset.pct))));
+
+  // ---- Controles de recorte y giro ----
+  const resetCropTo = () => { const o = oSize(); crop = centeredCrop(ratio(), o.w, o.h); renderView(); syncSize(); };
+  $('ratio').addEventListener('change', resetCropTo);
+  $('reset-crop').addEventListener('click', () => {
+    (document.querySelector('input[name=ratio][value=free]') as HTMLInputElement).checked = true;
+    resetCropTo();
+  });
+  $('rot-l').addEventListener('click', () => { rot = ((rot + 270) % 360) as Rotation; resetCropTo(); });
+  $('rot-r').addEventListener('click', () => { rot = ((rot + 90) % 360) as Rotation; resetCropTo(); });
+  // Voltear refleja también el recorte, para que siga encuadrando la misma zona
+  $('flip-h').addEventListener('click', () => { flipH = !flipH; crop = { ...crop, x: 1 - crop.x - crop.w }; renderView(); });
+  $('flip-v').addEventListener('click', () => { flipV = !flipV; crop = { ...crop, y: 1 - crop.y - crop.h }; renderView(); });
+
+  // ---- Ajustes ----
+  (['brightness', 'contrast', 'saturate'] as const).forEach((k) => $(k).addEventListener('input', () => {
+    adj = { ...adj, [k]: Number($<HTMLInputElement>(k).value) };
+    $(`${k}-out`).textContent = String(adj[k]);
+    view.style.filter = cssFilter(adj);
+  }));
+  $('gray').addEventListener('change', () => { adj = { ...adj, gray: $<HTMLInputElement>('gray').checked }; view.style.filter = cssFilter(adj); });
+  $('reset-adj').addEventListener('click', () => {
+    adj = { ...NO_ADJUST };
+    (['brightness', 'contrast', 'saturate'] as const).forEach((k) => { $<HTMLInputElement>(k).value = '100'; $(`${k}-out`).textContent = '100'; });
+    $<HTMLInputElement>('gray').checked = false;
+    view.style.filter = cssFilter(adj);
+  });
+
+  // ---- Exportar ----
+  const syncFormat = () => $('lossy').classList.toggle('hidden', radio('format') === 'png');
+  $('format').addEventListener('change', syncFormat);
+  $('quality').addEventListener('input', () => ($('quality-out').textContent = $<HTMLInputElement>('quality').value));
+
+  $('download').addEventListener('click', async () => {
+    if (!src) return;
+    const fmt = radio('format') as Format;
+    const btn = $<HTMLButtonElement>('download'), label = btn.querySelector('span')!, original = label.textContent;
+    btn.disabled = true; label.textContent = M.working;
+    try {
+      const o = oSize();
+      // 1) Imagen girada a resolución completa
+      const full = new OffscreenCanvas(o.w, o.h);
+      drawOriented(full.getContext('2d') as unknown as CanvasRenderingContext2D, o.w, o.h);
+      // 2) Recorte + cambio de tamaño en un solo drawImage
+      const w = Math.max(1, Number(outW.value) || 1), h = Math.max(1, Number(outH.value) || 1);
+      const out = new OffscreenCanvas(w, h);
+      const ctx = out.getContext('2d')!;
+      if (fmt === 'jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); } // JPEG sin transparencia
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(full, crop.x * o.w, crop.y * o.h, crop.w * o.w, crop.h * o.h, 0, 0, w, h);
+      // 3) Ajustes de color píxel a píxel (mismas fórmulas que el filtro CSS de la vista previa)
+      const pixels = ctx.getImageData(0, 0, w, h);
+      applyAdjust(pixels.data, adj);
+      // 4) Codificar en el worker (con peso objetivo si se pidió)
+      const targetBytes = fmt === 'png' ? 0 : (Number($<HTMLInputElement>('target-kb').value) || 0) * 1024;
+      const r = await runImageJob({ pixels, format: fmt, quality: Number($<HTMLInputElement>('quality').value), maxWidth: 0, targetBytes });
+      if (!r.ok) throw new Error(r.error);
+      const blob = new Blob([r.buffer], { type: MIME[fmt] });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${fileName}-editada.${EXT[fmt]}`.replace('-editada', en ? '-edited' : '-editada');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      $('result').textContent = `${formatBytes(blob.size)} · ${w}×${h}` + (targetBytes ? ` · ${M.fits} ${r.quality}` : '') + (r.fits ? '' : ` — ${M.noFit}`);
+    } catch (err) {
+      $('result').textContent = String((err as Error).message);
+    } finally {
+      btn.disabled = false; label.textContent = original;
+    }
+  });
+
+  // ---- Metadatos (exifr, MIT): se cargan solo al abrir una foto ----
+  async function showMeta(file: File) {
+    const box = $('meta'), list = $('meta-list');
+    list.replaceChildren();
+    let m: Record<string, unknown> | undefined;
+    try { m = await (await import('exifr')).default.parse(file, { gps: true, tiff: true, exif: true }); } catch { m = undefined; }
+    const rows: [string, string][] = [];
+    if (m?.latitude != null && m?.longitude != null) rows.push([M.gps, `${Number(m.latitude).toFixed(5)}, ${Number(m.longitude).toFixed(5)}`]);
+    const cam = [m?.Make, m?.Model].filter(Boolean).join(' ');
+    if (cam) rows.push([M.camera, cam]);
+    const d = m?.DateTimeOriginal ?? m?.CreateDate;
+    if (d) rows.push([M.date, d instanceof Date ? d.toLocaleString(document.documentElement.lang) : String(d)]);
+    if (m?.Software) rows.push([M.software, String(m.Software)]);
+    for (const [k, v] of rows) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-between gap-3';
+      const dt = document.createElement('dt'); dt.className = 'text-muted'; dt.textContent = k;
+      const dd = document.createElement('dd'); dd.className = 'text-right break-all'; dd.textContent = v; // texto, nunca HTML
+      div.append(dt, dd); list.append(div);
+    }
+    $('meta-note').textContent = rows.length ? M.gone : M.none;
+    box.classList.remove('hidden');
+  }
+
+  // ---- Abrir imagen ----
+  $('file').addEventListener('change', async () => {
+    const file = $<HTMLInputElement>('file').files?.[0];
+    if (!file) return;
+    try {
+      const heic = /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+      src?.close();
+      src = heic ? await (await import('heic-to')).heicTo({ blob: file, type: 'bitmap' }) : await createImageBitmap(file);
+    } catch {
+      $('result').textContent = M.failed;
+      return;
+    }
+    fileName = file.name.replace(/\.[^.]+$/, '') || 'imagen';
+    rot = 0; flipH = false; flipV = false;
+    $('editor').classList.replace('hidden', 'grid');
+    resetCropTo();
+    showMeta(file);
+  });
+
+  addEventListener('resize', () => renderView());
+  syncFormat();
+</script>

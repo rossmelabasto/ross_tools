@@ -44,6 +44,15 @@ export const tools: Tool[] = [
       keywords: ['image', 'photo', 'convert', 'compress', 'resize', 'heic', 'iphone', 'webp', 'avif', 'jpg', 'png'] },
   },
   {
+    id: 'editor', category: 'image', icon: 'Crop',
+    es: { slug: 'editor-imagenes', name: 'Editor rápido de imágenes', title: 'Editor de imágenes online: recortar, girar, redimensionar y reducir el peso',
+      description: 'Recorta, gira, cambia el tamaño, ajusta el brillo y baja el peso de una foto a los KB que necesites. También le quita la ubicación GPS.',
+      keywords: ['editar', 'recortar', 'girar', 'rotar', 'redimensionar', 'resolución', 'peso', 'kb', 'brillo', 'contraste', 'gps', 'metadatos', 'exif'] },
+    en: { slug: 'image-editor', name: 'Quick image editor', title: 'Online image editor: crop, rotate, resize and reduce file size',
+      description: 'Crop, rotate, resize, adjust brightness and shrink a photo to the KB you need. It also strips the GPS location.',
+      keywords: ['edit', 'crop', 'rotate', 'flip', 'resize', 'resolution', 'file size', 'kb', 'brightness', 'contrast', 'gps', 'metadata', 'exif'] },
+  },
+  {
     id: 'sign', category: 'text', icon: 'Megaphone',
     es: { slug: 'cartel', name: 'Cartel de texto gigante', title: 'Cartel de texto gigante a pantalla completa',
       description: 'Muestra un mensaje enorme en pantalla completa para leerlo a distancia: aeropuerto, concierto, aula o calle.',
