@@ -54,6 +54,15 @@ export const tools: Tool[] = [
       keywords: ['edit', 'crop', 'rotate', 'flip', 'resize', 'resolution', 'file size', 'kb', 'brightness', 'contrast', 'gps', 'metadata', 'exif'] },
   },
   {
+    id: 'office', category: 'pdf', icon: 'FileType2',
+    es: { slug: 'word-a-pdf', name: 'Word, Excel y PowerPoint a PDF', title: 'Convertir Word, Excel y PowerPoint a PDF gratis (DOCX, XLSX, PPTX)',
+      description: 'Convierte documentos de Word, Excel, PowerPoint y LibreOffice a PDF con el mismo diseño, gratis y sin registro.',
+      keywords: ['word', 'docx', 'doc', 'excel', 'xlsx', 'powerpoint', 'pptx', 'odt', 'libreoffice', 'pdf', 'convertir', 'documento'] },
+    en: { slug: 'word-to-pdf', name: 'Word, Excel and PowerPoint to PDF', title: 'Convert Word, Excel and PowerPoint to PDF for free (DOCX, XLSX, PPTX)',
+      description: 'Convert Word, Excel, PowerPoint and LibreOffice documents to PDF with the same layout, free and without sign-up.',
+      keywords: ['word', 'docx', 'doc', 'excel', 'xlsx', 'powerpoint', 'pptx', 'odt', 'libreoffice', 'pdf', 'convert', 'document'] },
+  },
+  {
     id: 'pdf-merge', category: 'pdf', icon: 'Merge',
     es: { slug: 'unir-pdf', name: 'Unir PDF', title: 'Unir PDF gratis: juntar varios PDF en uno',
       description: 'Junta varios PDF en uno solo y elige el orden. Sin subirlos a ningún servidor.',

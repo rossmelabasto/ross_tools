@@ -8,6 +8,7 @@ Herramientas web gratis que corren en el navegador: sin registro, nada se sube a
 | QR code generator (colors, logo, PNG/SVG, WiFi) | `/generador-qr` | `/en/qr-code-generator` |
 | Image converter: JPG/PNG/WebP/AVIF, iPhone HEIC, resize, max file size, ZIP | `/convertir-imagenes` | `/en/image-converter` |
 | Quick image editor: crop (free/1:1/4:5/16:9/9:16), rotate/flip, exact size, brightness/contrast/saturation/B&W, target KB, shows & strips EXIF/GPS | `/editor-imagenes` | `/en/image-editor` |
+| Word/Excel/PowerPoint/LibreOffice to PDF (**server-side**, see below) | `/word-a-pdf` | `/en/word-to-pdf` |
 | Merge PDF (reorder files) | `/unir-pdf` | `/en/merge-pdf` |
 | Organize/split PDF: thumbnails, rotate, delete, reorder, extract, split to ZIP | `/organizar-pdf` | `/en/organize-pdf` |
 | Images (incl. HEIC) to PDF: A4/Letter/fit, margins | `/imagenes-a-pdf` | `/en/images-to-pdf` |
@@ -58,6 +59,15 @@ parameterized SQL, HTML-escaped notifications. Suggestions are never shown publi
 - Local test: put `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA` in `.dev.vars` (git-ignored), build with
   `PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run build`, run `npx wrangler d1 migrations apply ross-tools --local`
   and `npx wrangler pages dev` (http://localhost:8788).
+
+## Office to PDF (`/word-a-pdf`)
+
+The one tool where the file **does** leave the browser (the page says so). Flow: browser → Pages Function
+`functions/api/office.ts` (origin check, 20 MB limit, extension allow-list, magic-byte check, Turnstile,
+10 conversions/hour per IP hash) → Cloudflare Tunnel → a small nginx proxy on the author's home server
+(shared-key header, only the LibreOffice route, 20 MB, 2 concurrent, no access logs) →
+[Gotenberg](https://gotenberg.dev) (LibreOffice) on an **internal Docker network with no internet or LAN access**,
+1 CPU, 1.2 GB RAM, 90 s timeout. Nothing is stored. Secrets: `OFFICE_API_URL`, `OFFICE_API_KEY`.
 
 ## Development
 

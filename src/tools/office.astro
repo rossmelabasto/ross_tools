@@ -1,0 +1,80 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Documento', empty: 'Elegir o soltar un documento', hint: 'Word, Excel, PowerPoint, LibreOffice o RTF · máx. 20 MB',
+    convert: 'Convertir a PDF', checking: 'Comprobando el servidor…', online: 'Servidor de conversión disponible', offline: 'El servidor de conversión está apagado ahora. Prueba más tarde.',
+    notice: 'Esta herramienta es la excepción del sitio: tu archivo SÍ se envía a mi servidor para que LibreOffice lo convierta. No se guarda: el PDF vuelve en la misma respuesta y los temporales se borran al instante. No subas documentos confidenciales si prefieres no hacerlo.',
+    why: 'Por qué no en tu navegador', whyText: 'Para que el PDF salga igual que en Word (saltos de página, encabezados, tablas) hace falta un motor de oficina completo, que pesa demasiado para una página web.' },
+  en: { file: 'Document', empty: 'Choose or drop a document', hint: 'Word, Excel, PowerPoint, LibreOffice or RTF · max. 20 MB',
+    convert: 'Convert to PDF', checking: 'Checking the server…', online: 'Conversion server available', offline: 'The conversion server is off right now. Please try later.',
+    notice: 'This tool is the exception on this site: your file IS sent to my server so LibreOffice can convert it. Nothing is stored: the PDF comes back in the same response and temporary files are deleted right away. Do not upload confidential documents if you would rather not.',
+    why: 'Why not in your browser', whyText: 'To get a PDF that looks exactly like Word (page breaks, headers, tables) you need a full office engine, which is far too heavy for a web page.' },
+}[lang];
+const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7UIrAhav'; // widget "tools.rossmel.com"
+---
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<p id="server" class="mb-4 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-sm text-muted" role="status">
+  <span id="dot" class="size-2 rounded-full bg-muted"></span><span id="server-text">{T.checking}</span>
+</p>
+<form id="office" class="max-w-xl space-y-4" onsubmit="return false" data-online={T.online} data-offline={T.offline}>
+  <FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept=".doc,.docx,.odt,.rtf,.xls,.xlsx,.ods,.ppt,.pptx,.odp" />
+  <div class="cf-turnstile min-h-[65px]" data-sitekey={SITE_KEY} data-language={lang} data-theme="auto"></div>
+  <button id="convert" type="button" class="btn-primary" disabled><Icon name="FileType2" size={16} /> <span>{T.convert}</span></button>
+  <p id="status" class="text-sm" role="status" aria-live="polite"></p>
+  <p class="flex gap-2 rounded-lg border border-line p-3 text-xs text-muted"><Icon name="Server" size={16} class="mt-0.5 text-accent-text" />{T.notice}</p>
+</form>
+<article class="mt-8 max-w-2xl space-y-2 text-sm text-muted">
+  <h2 class="flex items-center gap-2 font-display text-lg font-semibold text-fg"><Icon name="Lightbulb" size={18} class="text-accent-text" />{T.why}</h2>
+  <p>{T.whyText}</p>
+</article>
+
+<script>
+  import { downloadBlob, baseName } from '../lib/files';
+  import { formatBytes } from '../lib/image-client';
+  declare const turnstile: { reset: () => void } | undefined;
+  const en = document.documentElement.lang === 'en';
+  const E: Record<string, string> = en
+    ? { too_large: 'The file is larger than 20 MB.', bad_type: 'That file type is not supported.', captcha: 'Could not verify you are human. Try again.', rate_limited: 'Too many conversions in a row. Try again in a while.', offline: 'The conversion server is off right now.', timeout: 'The conversion took too long.', convert_failed: 'LibreOffice could not convert this file (damaged or password-protected?).', default: 'Could not convert. Please try again.', working: 'Converting… (the first one can take a few seconds)', done: 'Done' }
+    : { too_large: 'El archivo pesa más de 20 MB.', bad_type: 'Ese tipo de archivo no se puede convertir.', captcha: 'No se pudo verificar que eres una persona. Intenta de nuevo.', rate_limited: 'Demasiadas conversiones seguidas. Prueba en un rato.', offline: 'El servidor de conversión está apagado ahora.', timeout: 'La conversión tardó demasiado.', convert_failed: 'LibreOffice no pudo convertir este archivo (¿dañado o con contraseña?).', default: 'No se pudo convertir. Intenta de nuevo.', working: 'Convirtiendo… (la primera puede tardar unos segundos)', done: 'Listo' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const form = $<HTMLFormElement>('office'), input = $<HTMLInputElement>('file'), status = $('status'), btn = $<HTMLButtonElement>('convert');
+  let online = false;
+
+  // ¿Está prendido el servidor? (la respuesta se cachea 30 s en Cloudflare)
+  fetch('/api/office').then((r) => r.json()).then((s: { online?: boolean }) => { online = Boolean(s.online); }).catch(() => { online = false; }).finally(() => {
+    $('dot').className = `size-2 rounded-full ${online ? 'bg-success' : 'bg-danger'}`;
+    $('server-text').textContent = online ? form.dataset.online! : form.dataset.offline!;
+    btn.disabled = !online || !input.files?.length;
+  });
+  input.addEventListener('change', () => { btn.disabled = !online || !input.files?.length; status.textContent = ''; });
+
+  btn.addEventListener('click', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) { status.className = 'text-sm text-danger'; status.textContent = E.too_large; return; }
+    const label = btn.querySelector('span')!, original = label.textContent;
+    btn.disabled = true; label.textContent = '…'; status.className = 'text-sm text-muted'; status.textContent = E.working;
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('cf-turnstile-response', (form.querySelector('[name="cf-turnstile-response"]') as HTMLInputElement | null)?.value ?? '');
+      const res = await fetch('/api/office', { method: 'POST', body });
+      if (!res.ok || !res.headers.get('content-type')?.includes('pdf')) {
+        const err = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'default';
+        throw new Error(err);
+      }
+      const pdf = await res.blob();
+      downloadBlob(pdf, `${baseName(file.name)}.pdf`);
+      status.className = 'text-sm text-success'; status.textContent = `${E.done}: ${formatBytes(pdf.size)}`;
+    } catch (e) {
+      status.className = 'text-sm text-danger'; status.textContent = E[(e as Error).message] ?? E.default;
+    } finally {
+      if (typeof turnstile !== 'undefined') turnstile.reset(); // cada token sirve una sola vez
+      btn.disabled = !online; label.textContent = original;
+    }
+  });
+</script>
