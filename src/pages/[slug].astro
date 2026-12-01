@@ -1,0 +1,10 @@
+---
+// Una página estática por herramienta en español. getStaticPaths le dice a Astro
+// qué rutas generar en el build a partir del catálogo (src/data/tools.ts).
+import ToolPage from '../components/ToolPage.astro';
+import { tools } from '../data/tools';
+export function getStaticPaths() {
+  return tools.map((t) => ({ params: { slug: t.es.slug }, props: { id: t.id } }));
+}
+---
+<ToolPage id={Astro.props.id} lang="es" />

@@ -1,0 +1,9 @@
+---
+// Lo mismo que src/pages/[slug].astro, con los slugs en inglés bajo /en/
+import ToolPage from '../../components/ToolPage.astro';
+import { tools } from '../../data/tools';
+export function getStaticPaths() {
+  return tools.map((t) => ({ params: { slug: t.en.slug }, props: { id: t.id } }));
+}
+---
+<ToolPage id={Astro.props.id} lang="en" />

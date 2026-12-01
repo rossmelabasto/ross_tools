@@ -1,0 +1,59 @@
+---
+import type { Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { text: 'Tu texto', ph: 'Escribe o pega tu texto aquí…', top: 'Palabras más usadas',
+    items: ['Palabras', 'Caracteres', 'Sin espacios', 'Oraciones', 'Párrafos', 'Líneas', 'Lectura', 'En voz alta'] },
+  en: { text: 'Your text', ph: 'Type or paste your text here…', top: 'Most used words',
+    items: ['Words', 'Characters', 'No spaces', 'Sentences', 'Paragraphs', 'Lines', 'Reading', 'Speaking'] },
+}[lang];
+const ids = ['words', 'chars', 'charsNoSpaces', 'sentences', 'paragraphs', 'lines', 'reading', 'speaking'];
+---
+<div class="grid gap-4 lg:grid-cols-[1fr_16rem]">
+  <div>
+    <label class="label" for="text">{T.text}</label>
+    <textarea id="text" class="field min-h-72" placeholder={T.ph}></textarea>
+  </div>
+  <aside class="space-y-4">
+    <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+      {ids.map((id, i) => (
+        <div class="card p-3"><dt class="text-xs text-muted">{T.items[i]}</dt><dd id={id} class="font-display text-2xl font-bold">0</dd></div>
+      ))}
+    </dl>
+    <div class="card p-3">
+      <h2 class="mb-2 text-xs text-muted">{T.top}</h2>
+      <ol id="top" class="space-y-1 text-sm"></ol>
+    </div>
+  </aside>
+</div>
+
+<script>
+  import { stats, topWords } from '../lib/text';
+  const lang = document.documentElement.lang;
+  const text = document.getElementById('text') as HTMLTextAreaElement;
+  const set = (id: string, v: string | number) => (document.getElementById(id)!.textContent = String(v));
+  const fmt = (min: number) => (min < 1 ? `${Math.round(min * 60)} s` : `${Math.round(min)} min`);
+  const nf = new Intl.NumberFormat(lang);
+
+  function update() {
+    const s = stats(text.value);
+    for (const k of ['words', 'chars', 'charsNoSpaces', 'sentences', 'paragraphs', 'lines'] as const) set(k, nf.format(s[k]));
+    set('reading', fmt(s.readingMin));
+    set('speaking', fmt(s.speakingMin));
+    document.getElementById('top')!.replaceChildren(...topWords(text.value).map(([w, n]) => {
+      const li = document.createElement('li');
+      li.className = 'flex justify-between gap-2';
+      const word = document.createElement('span');
+      word.className = 'truncate';
+      word.textContent = w; // textContent: nunca meter texto del usuario como HTML
+      const count = document.createElement('span');
+      count.className = 'text-muted';
+      count.textContent = String(n);
+      li.append(word, count);
+      return li;
+    }));
+  }
+  text.addEventListener('input', update);
+  update();
+</script>

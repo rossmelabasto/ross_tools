@@ -1,0 +1,7 @@
+---
+// Botón "Copiar": copia el value/textContent del elemento con id = target.
+// El clic lo maneja copy-handler.ts (cargado una vez en Base.astro).
+interface Props { target: string; label: string }
+const { target, label } = Astro.props;
+---
+<button type="button" class="btn" data-copy={target}>{label}</button>

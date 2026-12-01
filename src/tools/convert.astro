@@ -1,0 +1,51 @@
+---
+import type { Lang } from '../i18n';
+import CopyButton from '../components/CopyButton.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { text: 'Texto', ph: 'Pega tu texto aquí y elige una conversión', copy: 'Copiar', undo: 'Deshacer', cases: 'Mayúsculas y formato', clean: 'Limpiar',
+    caseBtns: ['MAYÚSCULAS', 'minúsculas', 'Tipo oración', 'Tipo Título'],
+    cleanBtns: ['Quitar espacios dobles', 'Quitar líneas vacías', 'Unir en una línea', 'Quitar tildes', 'Ordenar líneas A-Z', 'Quitar líneas repetidas'] },
+  en: { text: 'Text', ph: 'Paste your text here and pick a conversion', copy: 'Copy', undo: 'Undo', cases: 'Case and format', clean: 'Clean up',
+    caseBtns: ['UPPERCASE', 'lowercase', 'Sentence case', 'Title Case'],
+    cleanBtns: ['Remove double spaces', 'Remove empty lines', 'Join into one line', 'Remove accents', 'Sort lines A-Z', 'Remove duplicate lines'] },
+}[lang];
+const caseKeys = ['upper', 'lower', 'sentence', 'title', 'camel', 'pascal', 'snake', 'kebab', 'constant'];
+const caseLabels = [...T.caseBtns, 'camelCase', 'PascalCase', 'snake_case', 'kebab-case', 'CONSTANT_CASE'];
+const cleanKeys = ['spaces', 'emptyLines', 'joinLines', 'accents', 'sortLines', 'dedupeLines'];
+---
+<label class="label" for="text">{T.text}</label>
+<textarea id="text" class="field min-h-56" placeholder={T.ph}></textarea>
+<div class="mt-3 flex flex-wrap gap-2">
+  <CopyButton target="text" label={T.copy} />
+  <button id="undo" type="button" class="btn" disabled>{T.undo}</button>
+</div>
+<h2 class="mt-6 mb-2 font-display text-lg font-semibold">{T.cases}</h2>
+<div class="flex flex-wrap gap-2">{caseKeys.map((k, i) => <button type="button" class="btn" data-case={k}>{caseLabels[i]}</button>)}</div>
+<h2 class="mt-6 mb-2 font-display text-lg font-semibold">{T.clean}</h2>
+<div class="flex flex-wrap gap-2">{cleanKeys.map((k, i) => <button type="button" class="btn" data-clean={k}>{T.cleanBtns[i]}</button>)}</div>
+
+<script>
+  import { cases, cleaners } from '../lib/text';
+  const lang = document.documentElement.lang;
+  const text = document.getElementById('text') as HTMLTextAreaElement;
+  const undo = document.getElementById('undo') as HTMLButtonElement;
+  const history: string[] = []; // pila de versiones anteriores para "Deshacer"
+
+  function apply(fn: (t: string) => string) {
+    history.push(text.value);
+    text.value = fn(text.value);
+    undo.disabled = false;
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-case]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.case as keyof typeof cases;
+    apply(k === 'title' ? (t) => cases.title(t, lang) : cases[k]);
+  }));
+  document.querySelectorAll<HTMLButtonElement>('[data-clean]').forEach((b) =>
+    b.addEventListener('click', () => apply(cleaners[b.dataset.clean as keyof typeof cleaners])));
+  undo.addEventListener('click', () => {
+    text.value = history.pop() ?? text.value;
+    undo.disabled = history.length === 0;
+  });
+</script>

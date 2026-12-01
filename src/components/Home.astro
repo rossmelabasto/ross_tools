@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import { tools, categories, toolUrl, type Category } from '../data/tools';
+import { ui, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const order = Object.keys(categories) as Category[];
+---
+<Base lang={lang} title={t.indexTitle} description={t.indexDesc} altPath={lang === 'es' ? '/en/' : '/'}>
+  <h1 class="font-display text-3xl font-bold sm:text-5xl">{t.indexH1}<span class="text-accent-text">.</span></h1>
+  <p class="mt-2 max-w-2xl text-muted">{t.indexLead}</p>
+
+  <label class="mt-6 block max-w-md">
+    <span class="sr-only">{t.search}</span>
+    <input id="search" type="search" class="field" placeholder={t.searchPh} autocomplete="off" />
+  </label>
+
+  {order.map((cat) => (
+    <section class="mt-8" data-cat aria-labelledby={`cat-${cat}`}>
+      <h2 id={`cat-${cat}`} class="mb-3 font-display text-xl font-semibold">{categories[cat][lang]}</h2>
+      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {tools.filter((x) => x.category === cat).map((x) => (
+          <li data-tool data-search={[x[lang].name, x[lang].description, ...x[lang].keywords].join(' ').toLowerCase()}>
+            <a href={toolUrl(x, lang)} class="card block h-full transition hover:-translate-y-0.5 hover:border-accent">
+              <span class="font-semibold">{x[lang].name}</span>
+              <span class="mt-1 block text-sm text-muted">{x[lang].description}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p id="no-results" class="mt-8 hidden text-muted">{t.noResults}</p>
+</Base>
+
+<script>
+  // Filtro en vivo: compara sin tildes para que "codigo" encuentre "código"
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const input = document.getElementById('search') as HTMLInputElement;
+  input.addEventListener('input', () => {
+    const q = norm(input.value.trim());
+    let any = false;
+    document.querySelectorAll<HTMLElement>('[data-cat]').forEach((sec) => {
+      let visible = 0;
+      sec.querySelectorAll<HTMLElement>('[data-tool]').forEach((li) => {
+        const show = !q || norm(li.dataset.search ?? '').includes(q);
+        li.hidden = !show;
+        if (show) visible++;
+      });
+      sec.hidden = visible === 0;
+      any ||= visible > 0;
+    });
+    document.getElementById('no-results')!.classList.toggle('hidden', any);
+  });
+</script>

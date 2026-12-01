@@ -1,0 +1,43 @@
+---
+import type { Lang } from '../i18n';
+import CopyButton from '../components/CopyButton.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { plain: 'Texto', sample: '¡Hola, señor! 👋', urlsafe: 'URL-safe (- y _ en vez de + y /, sin "=")', cb: 'Copiar Base64', ct: 'Copiar texto',
+    note: 'Escribe en cualquiera de los dos lados: el otro se actualiza solo. Base64 no es cifrado; cualquiera puede decodificarlo.' },
+  en: { plain: 'Text', sample: 'Hello, señor! 👋', urlsafe: 'URL-safe (- and _ instead of + and /, no "=")', cb: 'Copy Base64', ct: 'Copy text',
+    note: 'Type on either side and the other one updates. Base64 is not encryption; anyone can decode it.' },
+}[lang];
+---
+<div class="grid gap-4 lg:grid-cols-2">
+  <div><label class="label" for="plain">{T.plain}</label><textarea id="plain" class="field-mono min-h-56" spellcheck="false">{T.sample}</textarea></div>
+  <div><label class="label" for="b64">Base64</label><textarea id="b64" class="field-mono min-h-56" spellcheck="false"></textarea></div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-3">
+  <label class="flex items-center gap-2 text-sm"><input id="urlsafe" type="checkbox" /> {T.urlsafe}</label>
+  <CopyButton target="b64" label={T.cb} />
+  <CopyButton target="plain" label={T.ct} />
+</div>
+<p id="status" class="mt-3 text-sm text-danger" role="status"></p>
+<p class="mt-6 max-w-2xl text-sm text-muted">{T.note}</p>
+
+<script>
+  import { toBase64, fromBase64 } from '../lib/encoding';
+  const en = document.documentElement.lang === 'en';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const plain = $<HTMLTextAreaElement>('plain'), b64 = $<HTMLTextAreaElement>('b64'), status = $('status');
+  const encode = () => { b64.value = toBase64(plain.value, $<HTMLInputElement>('urlsafe').checked); status.textContent = ''; };
+  plain.addEventListener('input', encode);
+  $('urlsafe').addEventListener('change', encode);
+  b64.addEventListener('input', () => {
+    try { plain.value = fromBase64(b64.value); status.textContent = ''; }
+    catch (e) {
+      // TypeError = TextDecoder encontró bytes que no son UTF-8 válido
+      status.textContent = e instanceof TypeError
+        ? (en ? 'The result is not UTF-8 text (is it a binary file?).' : 'El resultado no es texto UTF-8 (¿es un archivo binario?).')
+        : (en ? 'There are characters that are not Base64.' : 'Hay caracteres que no son Base64.');
+    }
+  });
+  encode();
+</script>

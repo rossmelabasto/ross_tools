@@ -1,0 +1,48 @@
+---
+// Envoltorio común de cada herramienta: SEO, título, migas y herramientas relacionadas.
+import Base from './Base.astro';
+import { tools, categories, toolById, toolUrl } from '../data/tools';
+import { ui, prefix, type Lang } from '../i18n';
+
+interface Props { id: string; lang: Lang }
+const { id, lang } = Astro.props;
+const tool = toolById(id);
+const L = tool[lang];
+const t = ui[lang];
+const related = tools.filter((x) => x.category === tool.category && x.id !== id);
+const others = tools.filter((x) => x.category !== tool.category).slice(0, Math.max(0, 4 - related.length));
+
+// Datos estructurados: le dicen a Google que es una app web gratuita
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: L.name,
+  description: L.description,
+  url: new URL(toolUrl(tool, lang), Astro.site).href,
+  applicationCategory: tool.category === 'dev' ? 'DeveloperApplication' : 'UtilitiesApplication',
+  operatingSystem: 'Any',
+  inLanguage: lang,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+<Base lang={lang} title={`${L.title} · tools.rossmel`} description={L.description} jsonLd={jsonLd} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
+  <nav class="mb-4 text-sm text-muted" aria-label={t.breadcrumbs}>
+    <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> / <span>{categories[tool.category][lang]}</span>
+  </nav>
+  <h1 class="font-display text-3xl font-bold break-words sm:text-4xl">{L.name}</h1>
+  <p class="mt-2 max-w-2xl text-muted">{L.description}</p>
+
+  <section class="mt-6"><slot /></section>
+
+  <section class="mt-12 border-t border-line pt-6" aria-labelledby="related">
+    <h2 id="related" class="mb-3 font-display text-xl font-semibold">{t.others}</h2>
+    <ul class="grid gap-3 sm:grid-cols-2">
+      {[...related, ...others].map((x) => (
+        <li><a href={toolUrl(x, lang)} class="card block h-full hover:border-accent">
+          <span class="font-semibold">{x[lang].name}</span>
+          <span class="mt-1 block text-sm text-muted">{x[lang].description}</span>
+        </a></li>
+      ))}
+    </ul>
+  </section>
+</Base>

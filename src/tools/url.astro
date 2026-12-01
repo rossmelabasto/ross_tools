@@ -1,0 +1,67 @@
+---
+import type { Lang } from '../i18n';
+import CopyButton from '../components/CopyButton.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { plain: 'Texto', sample: 'búsqueda con espacios & símbolos?', enc: 'Codificado', mode: 'Modo', param: 'Parámetro', full: 'URL completa', copy: 'Copiar codificado', parse: 'Desarmar una URL' },
+  en: { plain: 'Text', sample: 'search with spaces & symbols?', enc: 'Encoded', mode: 'Mode', param: 'Parameter', full: 'Full URL', copy: 'Copy encoded', parse: 'Break down a URL' },
+}[lang];
+---
+<div class="grid gap-4 lg:grid-cols-2">
+  <div><label class="label" for="plain">{T.plain}</label><textarea id="plain" class="field-mono min-h-40" spellcheck="false">{T.sample}</textarea></div>
+  <div><label class="label" for="enc">{T.enc}</label><textarea id="enc" class="field-mono min-h-40" spellcheck="false"></textarea></div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-3">
+  <select id="mode" class="field w-auto max-w-full" aria-label={T.mode}>
+    <option value="component">{T.param} (encodeURIComponent)</option>
+    <option value="uri">{T.full} (encodeURI)</option>
+  </select>
+  <CopyButton target="enc" label={T.copy} />
+</div>
+<p id="status" class="mt-2 text-sm text-danger" role="status"></p>
+
+<h2 class="mt-10 mb-2 font-display text-xl font-semibold">{T.parse}</h2>
+<input id="full" class="field-mono" value="https://tools.rossmel.com/cartel?utm_source=ig&lang=es#t=Hola" spellcheck="false" aria-label={T.parse} />
+<div id="parts" class="mt-3 overflow-x-auto"></div>
+
+<script>
+  const en = document.documentElement.lang === 'en';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const plain = $<HTMLTextAreaElement>('plain'), enc = $<HTMLTextAreaElement>('enc'), mode = $<HTMLSelectElement>('mode');
+  // encodeURIComponent también codifica / ? & = # (para valores sueltos); encodeURI los deja (para URLs enteras)
+  const encode = () => { enc.value = mode.value === 'uri' ? encodeURI(plain.value) : encodeURIComponent(plain.value); $('status').textContent = ''; };
+  plain.addEventListener('input', encode);
+  mode.addEventListener('change', encode);
+  enc.addEventListener('input', () => {
+    try { plain.value = mode.value === 'uri' ? decodeURI(enc.value) : decodeURIComponent(enc.value.replace(/\+/g, ' ')); $('status').textContent = ''; }
+    catch { $('status').textContent = en ? 'There is a malformed % sequence.' : 'Hay una secuencia % mal formada.'; }
+  });
+
+  function row(k: string, v: string) {
+    const tr = document.createElement('tr');
+    for (const [i, t] of [k, v].entries()) {
+      const td = document.createElement('td');
+      td.className = i ? 'py-1 font-mono break-all' : 'py-1 pr-4 text-muted whitespace-nowrap align-top';
+      td.textContent = t;
+      tr.append(td);
+    }
+    return tr;
+  }
+  function parse() {
+    const box = $('parts');
+    try {
+      const u = new URL($<HTMLInputElement>('full').value); // la API URL del navegador hace el trabajo
+      const L = en ? ['Protocol', 'Host', 'Port', '(default)', 'Path', 'Fragment (#)'] : ['Protocolo', 'Dominio', 'Puerto', '(por defecto)', 'Ruta', 'Fragmento (#)'];
+      const table = document.createElement('table');
+      table.className = 'w-full text-sm';
+      const rows = [[L[0], u.protocol], [L[1], u.hostname], [L[2], u.port || L[3]], [L[4], decodeURIComponent(u.pathname)], [L[5], decodeURIComponent(u.hash)]]
+        .map(([k, v]) => row(k, v));
+      u.searchParams.forEach((v, k) => rows.push(row(`?${k}`, v)));
+      table.append(...rows);
+      box.replaceChildren(table);
+    } catch { box.textContent = en ? 'Not a valid URL (missing https://?).' : 'No es una URL válida (¿le falta https://?).'; }
+  }
+  $('full').addEventListener('input', parse);
+  encode(); parse();
+</script>

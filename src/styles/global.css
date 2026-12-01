@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------
+   MARCA: colores y fuentes llegan de https://brand.rossmel.com
+   (marca.css + fuentes.css, cargados en Base.astro). Se cambian en
+   ross_brand/marca.json. Esto es solo el RESPALDO si brand no carga:
+   va en una @layer, así que marca.css (sin capa) siempre gana.
+---------------------------------------------------------------- */
+@layer respaldo {
+  :root {
+    --bg: #0a0a0a; --bg-2: #171717; --bg-3: #222222; --line: #2e2e2e;
+    --muted: #929292; --fg: #ebebeb;
+    --accent: #afff00; --accent-ink: #0a0a0a; --accent-text: #afff00;
+    --danger: #ff3658; --success: #afff00;
+    --selection: #afff00; --selection-ink: #0a0a0a;
+    --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    color-scheme: dark;
+  }
+  :root[data-theme='light'] {
+    --bg: #f3f3f3; --bg-2: #e8e8e8; --bg-3: #dedede; --line: #d1d1d1;
+    --muted: #636363; --fg: #121212;
+    --accent: #8002fe; --accent-ink: #ffffff; --accent-text: #8002fe;
+    --danger: #dd0141; --success: #8002fe;
+    --selection: #8002fe; --selection-ink: #ffffff;
+    color-scheme: light;
+  }
+}
+
+/* Mapeo a clases de Tailwind (bg-bg, text-fg, border-line, text-accent…) */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-fg: var(--fg);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--selection); color: var(--selection-ink); }
+
+/* Piezas reutilizables de las herramientas.
+   En Tailwind v4 una clase propia que se quiere usar con @apply debe declararse con @utility
+   (en v3 bastaba @layer components). */
+@utility field {
+  @apply w-full rounded-lg border border-line bg-bg-2 px-3 py-2 text-fg outline-none
+    focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30;
+}
+@utility field-mono { @apply field font-mono text-sm; }
+@utility btn {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-bg-2 px-3 py-2
+    text-sm font-medium text-fg transition hover:border-accent focus-visible:outline-2
+    focus-visible:outline-accent disabled:opacity-50;
+}
+@utility btn-primary { @apply btn border-accent bg-accent text-accent-ink hover:brightness-110; }
+@utility label { @apply mb-1 block text-sm text-muted; }
+@utility card { @apply rounded-xl border border-line bg-bg-2 p-4; }
+
+/* Ícono del botón de tema: sol en oscuro, luna en claro */
+:root[data-theme='light'] .theme-sun, :root:not([data-theme='light']) .theme-moon { display: none; }

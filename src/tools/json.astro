@@ -1,0 +1,61 @@
+---
+import type { Lang } from '../i18n';
+import CopyButton from '../components/CopyButton.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { in: 'JSON de entrada', out: 'Resultado', pretty: 'Formatear', indent: 'Sangría', sp: 'espacios', tab: 'Tabulación', minify: 'Minificar', sort: 'Ordenar claves', copy: 'Copiar' },
+  en: { in: 'Input JSON', out: 'Result', pretty: 'Format', indent: 'Indentation', sp: 'spaces', tab: 'Tab', minify: 'Minify', sort: 'Sort keys', copy: 'Copy' },
+}[lang];
+const sample = lang === 'en' ? '{"name":"Rossmel","tools":["qr","json"],"free":true}' : '{"nombre":"Rossmel","herramientas":["qr","json"],"gratis":true}';
+---
+<div class="grid gap-4 lg:grid-cols-2">
+  <div><label class="label" for="in">{T.in}</label><textarea id="in" class="field-mono min-h-64 lg:min-h-80" spellcheck="false">{sample}</textarea></div>
+  <div><label class="label" for="out">{T.out}</label><textarea id="out" class="field-mono min-h-64 lg:min-h-80" readonly spellcheck="false"></textarea></div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-2">
+  <button id="pretty" type="button" class="btn-primary">{T.pretty}</button>
+  <select id="indent" class="field w-auto max-w-full" aria-label={T.indent}><option value="2">2 {T.sp}</option><option value="4">4 {T.sp}</option><option value="tab">{T.tab}</option></select>
+  <button id="minify" type="button" class="btn">{T.minify}</button>
+  <label class="flex items-center gap-2 text-sm"><input id="sort" type="checkbox" /> {T.sort}</label>
+  <CopyButton target="out" label={T.copy} />
+</div>
+<p id="status" class="mt-3 text-sm break-words" role="status"></p>
+
+<script>
+  import { jsonErrorLocation } from '../lib/encoding';
+  const lang = document.documentElement.lang, en = lang === 'en';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = $<HTMLTextAreaElement>('in'), out = $<HTMLTextAreaElement>('out'), status = $('status');
+
+  // Reconstruye objetos con las claves ordenadas (recursivo); los arrays conservan su orden
+  const sortKeys = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(sortKeys) :
+    v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys((v as Record<string, unknown>)[k])])) : v;
+
+  function run(minify: boolean) {
+    try {
+      let data = JSON.parse(input.value);
+      if ($<HTMLInputElement>('sort').checked) data = sortKeys(data);
+      const ind = $<HTMLSelectElement>('indent').value;
+      out.value = JSON.stringify(data, null, minify ? undefined : ind === 'tab' ? '\t' : Number(ind));
+      status.className = 'mt-3 text-sm break-words text-success';
+      const n = new Intl.NumberFormat(lang).format(out.value.length);
+      status.textContent = en ? `Valid JSON · ${n} characters` : `JSON válido · ${n} caracteres`;
+    } catch (e) {
+      const msg = (e as Error).message;
+      const loc = jsonErrorLocation(msg, input.value);
+      status.className = 'mt-3 text-sm break-words text-danger';
+      status.textContent = loc
+        ? (en ? `Invalid JSON at line ${loc.line}, column ${loc.column}: ` : `JSON inválido en la línea ${loc.line}, columna ${loc.column}: `) + msg
+        : (en ? 'Invalid JSON: ' : 'JSON inválido: ') + msg;
+      if (loc) { // lleva el cursor al error
+        const offset = input.value.split('\n').slice(0, loc.line - 1).reduce((n, l) => n + l.length + 1, 0) + loc.column - 1;
+        input.focus(); input.setSelectionRange(offset, offset + 1);
+      }
+    }
+  }
+  $('pretty').addEventListener('click', () => run(false));
+  $('minify').addEventListener('click', () => run(true));
+  run(false);
+</script>

@@ -1,0 +1,61 @@
+---
+import type { Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { a: 'Original', b: 'Nueva versión', da: 'El zorro marrón salta sobre el perro.', db: 'El zorro rápido salta sobre el perro perezoso.',
+    by: 'Comparar por', modes: ['Palabras', 'Líneas', 'Letras'], ic: 'Ignorar mayúsculas' },
+  en: { a: 'Original', b: 'New version', da: 'The brown fox jumps over the dog.', db: 'The quick brown fox jumps over the lazy dog.',
+    by: 'Compare by', modes: ['Words', 'Lines', 'Characters'], ic: 'Ignore case' },
+}[lang];
+---
+<div class="grid gap-4 md:grid-cols-2">
+  <div><label class="label" for="a">{T.a}</label><textarea id="a" class="field-mono min-h-48">{T.da}</textarea></div>
+  <div><label class="label" for="b">{T.b}</label><textarea id="b" class="field-mono min-h-48">{T.db}</textarea></div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-3">
+  <label class="label mb-0" for="mode">{T.by}</label>
+  <select id="mode" class="field w-auto max-w-full"><option value="words">{T.modes[0]}</option><option value="lines">{T.modes[1]}</option><option value="chars">{T.modes[2]}</option></select>
+  <label class="flex items-center gap-2 text-sm"><input id="ignore-case" type="checkbox" /> {T.ic}</label>
+  <span id="summary" class="text-sm text-muted" role="status"></span>
+</div>
+<pre id="out" class="card mt-4 whitespace-pre-wrap break-words font-mono text-sm leading-relaxed"></pre>
+
+<style is:global>
+  #out ins { background: color-mix(in oklab, var(--success) 25%, transparent); text-decoration: none; border-radius: 3px; }
+  #out del { background: color-mix(in oklab, var(--danger) 25%, transparent); color: var(--danger); border-radius: 3px; }
+</style>
+
+<script>
+  import { diffWords, diffChars, diffArrays, type Change } from 'diff';
+  const en = document.documentElement.lang === 'en';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  function render() {
+    const a = $<HTMLTextAreaElement>('a').value, b = $<HTMLTextAreaElement>('b').value;
+    const ignoreCase = $<HTMLInputElement>('ignore-case').checked;
+    const mode = $<HTMLSelectElement>('mode').value;
+    // jsdiff implementa el algoritmo de Myers: la secuencia mínima de inserciones y borrados.
+    // Por líneas se usa diffArrays sobre las líneas, que sí acepta un comparador (para ignorar mayúsculas).
+    const same = (l: string, r: string) => (ignoreCase ? l.toLowerCase() === r.toLowerCase() : l === r);
+    const changes: Change[] =
+      mode === 'lines'
+        ? diffArrays(a.split('\n'), b.split('\n'), { comparator: same }).map((c) => ({
+            ...c, value: c.value.map((l) => l + '\n').join(''), count: c.value.length,
+          })) as Change[]
+        : mode === 'chars' ? diffChars(a, b, { ignoreCase }) : diffWords(a, b, { ignoreCase });
+    let added = 0, removed = 0;
+    const nodes = changes.map((c) => {
+      const el = document.createElement(c.added ? 'ins' : c.removed ? 'del' : 'span');
+      el.textContent = c.value; // como texto, nunca como HTML
+      if (c.added) added += c.count ?? 1;
+      if (c.removed) removed += c.count ?? 1;
+      return el;
+    });
+    $('out').replaceChildren(...nodes);
+    const unit = { lines: en ? 'lines' : 'líneas', chars: en ? 'characters' : 'letras', words: en ? 'words' : 'palabras' }[mode];
+    $('summary').textContent = added || removed ? `+${added} / −${removed} ${unit}` : en ? 'The texts are identical.' : 'Los textos son iguales.';
+  }
+  ['a', 'b', 'mode', 'ignore-case'].forEach((id) => $(id).addEventListener('input', render));
+  render();
+</script>

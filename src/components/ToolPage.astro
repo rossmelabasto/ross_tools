@@ -1,0 +1,20 @@
+---
+// Elige el componente de la herramienta por su id y lo envuelve en el layout común
+import Tool from '../layouts/Tool.astro';
+import type { Lang } from '../i18n';
+import qr from '../tools/qr.astro';
+import sign from '../tools/sign.astro';
+import counter from '../tools/counter.astro';
+import convert from '../tools/convert.astro';
+import diff from '../tools/diff.astro';
+import json from '../tools/json.astro';
+import base64 from '../tools/base64.astro';
+import url from '../tools/url.astro';
+import hash from '../tools/hash.astro';
+
+const components = { qr, sign, counter, convert, diff, json, base64, url, hash };
+interface Props { id: keyof typeof components | string; lang: Lang }
+const { id, lang } = Astro.props;
+const Component = components[id as keyof typeof components];
+---
+<Tool id={id} lang={lang}><Component lang={lang} /></Tool>

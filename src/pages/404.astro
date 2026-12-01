@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import { ui } from '../i18n';
+// Una sola 404 para los dos idiomas (Cloudflare Pages sirve /404.html para cualquier ruta inexistente)
+---
+<Base lang="es" title="404 · tools.rossmel" description="Página no encontrada / Page not found" altPath="/en/" noindex>
+  <h1 class="font-display text-3xl font-bold">404</h1>
+  <p class="mt-2 text-muted">{ui.es.notFound} <a href="/" class="underline text-accent-text">{ui.es.seeAll}</a>.</p>
+  <p class="mt-1 text-muted" lang="en">{ui.en.notFound} <a href="/en/" class="underline text-accent-text">{ui.en.seeAll}</a>.</p>
+</Base>

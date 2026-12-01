@@ -1,0 +1,112 @@
+// Catálogo único de herramientas: lo usan el índice, la navegación, las rutas y el SEO.
+// Para agregar una herramienta: una entrada aquí + su componente en src/tools/<id>.astro
+// + sus dos páginas (src/pages/<slug es>.astro y src/pages/en/<slug en>.astro).
+import { prefix, type Lang } from '../i18n';
+
+export type Category = 'qr' | 'text' | 'dev';
+
+interface Locale {
+  slug: string; // ruta (sin /en)
+  name: string; // nombre corto (tarjeta y <h1>)
+  title: string; // <title> pensado para buscador
+  description: string; // meta description y texto de la tarjeta
+  keywords: string[]; // para el buscador del índice
+}
+export interface Tool { id: string; category: Category; es: Locale; en: Locale }
+
+export const categories: Record<Category, Record<Lang, string>> = {
+  qr: { es: 'QR', en: 'QR' },
+  text: { es: 'Texto', en: 'Text' },
+  dev: { es: 'Desarrollo', en: 'Developer' },
+};
+
+export const tools: Tool[] = [
+  {
+    id: 'qr', category: 'qr',
+    es: { slug: 'generador-qr', name: 'Generador de QR', title: 'Generador de códigos QR gratis con logo y colores',
+      description: 'Crea códigos QR personalizados con tus colores y tu logo al centro. Descarga en PNG o SVG, sin registro.',
+      keywords: ['qr', 'código', 'logo', 'wifi', 'enlace', 'png', 'svg'] },
+    en: { slug: 'qr-code-generator', name: 'QR code generator', title: 'Free QR code generator with logo and colors',
+      description: 'Create custom QR codes with your colors and your logo in the center. Download as PNG or SVG, no sign-up.',
+      keywords: ['qr', 'code', 'logo', 'wifi', 'link', 'png', 'svg'] },
+  },
+  {
+    id: 'sign', category: 'text',
+    es: { slug: 'cartel', name: 'Cartel de texto gigante', title: 'Cartel de texto gigante a pantalla completa',
+      description: 'Muestra un mensaje enorme en pantalla completa para leerlo a distancia: aeropuerto, concierto, aula o calle.',
+      keywords: ['cartel', 'letrero', 'pantalla completa', 'banner', 'mensaje', 'grande'] },
+    en: { slug: 'giant-text-sign', name: 'Giant text sign', title: 'Giant full-screen text sign',
+      description: 'Show a huge full-screen message that can be read from afar: airport pickup, concert, classroom or street.',
+      keywords: ['sign', 'banner', 'full screen', 'message', 'big text', 'led'] },
+  },
+  {
+    id: 'counter', category: 'text',
+    es: { slug: 'contador-palabras', name: 'Contador de palabras', title: 'Contador de palabras y caracteres online',
+      description: 'Cuenta palabras, caracteres, oraciones y párrafos, con tiempo de lectura estimado, mientras escribes.',
+      keywords: ['contar', 'palabras', 'caracteres', 'letras', 'lectura'] },
+    en: { slug: 'word-counter', name: 'Word counter', title: 'Online word and character counter',
+      description: 'Count words, characters, sentences and paragraphs, with estimated reading time, as you type.',
+      keywords: ['count', 'words', 'characters', 'letters', 'reading time'] },
+  },
+  {
+    id: 'convert', category: 'text',
+    es: { slug: 'convertir-texto', name: 'Convertir y limpiar texto', title: 'Convertir mayúsculas, minúsculas, camelCase y limpiar texto',
+      description: 'Pasa texto a MAYÚSCULAS, minúsculas, Tipo Título, camelCase o snake_case, y quita espacios dobles o tildes.',
+      keywords: ['mayúsculas', 'minúsculas', 'camelcase', 'snake_case', 'tildes', 'espacios', 'limpiar'] },
+    en: { slug: 'text-case-converter', name: 'Convert and clean text', title: 'Convert to uppercase, lowercase, Title Case, camelCase and clean text',
+      description: 'Turn text into UPPERCASE, lowercase, Title Case, camelCase or snake_case, and remove double spaces or accents.',
+      keywords: ['uppercase', 'lowercase', 'title case', 'camelcase', 'snake_case', 'accents', 'clean'] },
+  },
+  {
+    id: 'diff', category: 'text',
+    es: { slug: 'comparar-textos', name: 'Comparar textos', title: 'Comparar dos textos y ver las diferencias (diff)',
+      description: 'Pega dos versiones de un texto y mira qué se agregó y qué se quitó, por palabras o por líneas.',
+      keywords: ['diff', 'diferencias', 'comparar', 'versiones', 'cambios'] },
+    en: { slug: 'text-compare', name: 'Compare texts', title: 'Compare two texts and see the differences (diff)',
+      description: 'Paste two versions of a text and see what was added and removed, by words or by lines.',
+      keywords: ['diff', 'differences', 'compare', 'versions', 'changes'] },
+  },
+  {
+    id: 'json', category: 'dev',
+    es: { slug: 'json', name: 'Formatear JSON', title: 'Formatear y validar JSON online',
+      description: 'Ordena, valida y minifica JSON. Te marca dónde está el error.',
+      keywords: ['json', 'formatear', 'validar', 'minificar', 'pretty'] },
+    en: { slug: 'json-formatter', name: 'JSON formatter', title: 'Online JSON formatter and validator',
+      description: 'Pretty-print, validate and minify JSON. It points you to where the error is.',
+      keywords: ['json', 'format', 'validate', 'minify', 'pretty', 'beautify'] },
+  },
+  {
+    id: 'base64', category: 'dev',
+    es: { slug: 'base64', name: 'Base64', title: 'Codificar y decodificar Base64 online',
+      description: 'Convierte texto a Base64 y de vuelta, con soporte para tildes y emojis (UTF-8) y variante URL-safe.',
+      keywords: ['base64', 'codificar', 'decodificar', 'encode', 'decode'] },
+    en: { slug: 'base64', name: 'Base64', title: 'Base64 encode and decode online',
+      description: 'Convert text to Base64 and back, with full UTF-8 support (accents, emoji) and a URL-safe variant.',
+      keywords: ['base64', 'encode', 'decode', 'utf-8'] },
+  },
+  {
+    id: 'url', category: 'dev',
+    es: { slug: 'url', name: 'Codificar URL', title: 'Codificar y decodificar URL (percent-encoding)',
+      description: 'Codifica o decodifica texto para URLs y desarma una URL en sus partes y parámetros.',
+      keywords: ['url', 'encode', 'decode', 'percent', 'parámetros', 'query'] },
+    en: { slug: 'url-encoder', name: 'URL encoder', title: 'URL encode and decode (percent-encoding)',
+      description: 'Encode or decode text for URLs and break a URL down into its parts and query parameters.',
+      keywords: ['url', 'encode', 'decode', 'percent', 'parameters', 'query string'] },
+  },
+  {
+    id: 'hash', category: 'dev',
+    es: { slug: 'hash', name: 'Generador de hash', title: 'Generador de hash MD5, SHA-1, SHA-256 y SHA-512',
+      description: 'Calcula el hash de un texto o de un archivo en tu navegador. Nada se sube a ningún servidor.',
+      keywords: ['hash', 'md5', 'sha1', 'sha256', 'sha512', 'checksum', 'archivo'] },
+    en: { slug: 'hash-generator', name: 'Hash generator', title: 'MD5, SHA-1, SHA-256 and SHA-512 hash generator',
+      description: 'Hash any text or file right in your browser. Nothing is uploaded to any server.',
+      keywords: ['hash', 'md5', 'sha1', 'sha256', 'sha512', 'checksum', 'file'] },
+  },
+];
+
+export const toolById = (id: string) => {
+  const t = tools.find((x) => x.id === id);
+  if (!t) throw new Error(`Herramienta desconocida: ${id}`);
+  return t;
+};
+export const toolUrl = (t: Tool, lang: Lang) => `${prefix(lang)}/${t[lang].slug}`;
