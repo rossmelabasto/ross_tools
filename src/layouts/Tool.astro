@@ -28,7 +28,7 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 ---
-<Base lang={lang} title={`${L.title} · tools.rossmel`} description={L.description} jsonLd={jsonLd} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
+<Base lang={lang} title={`${L.title} · tools.rossmel`} description={L.description} jsonLd={jsonLd} ogImage={`/og/${id}-${lang}.jpg`} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
   <nav class="mb-4 flex items-center gap-1.5 text-sm text-muted" aria-label={t.breadcrumbs}>
     <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> <Icon name="ChevronRight" size={14} /> <span>{categories[tool.category][lang]}</span>
   </nav>

@@ -12,8 +12,10 @@ interface Props {
   /** JSON-LD extra (por ejemplo, WebApplication de una herramienta) */
   jsonLd?: Record<string, unknown>;
   noindex?: boolean;
+  /** Imagen al compartir (1200×630, generada con `npm run og`); por defecto la general del idioma */
+  ogImage?: string;
 }
-const { lang, title, description, altPath, jsonLd, noindex } = Astro.props;
+const { lang, title, description, altPath, jsonLd, noindex, ogImage = `/og/general-${lang}.jpg` } = Astro.props;
 const t = ui[lang];
 const other: Lang = lang === 'es' ? 'en' : 'es';
 // Marca (colores y fuentes) servida desde brand.rossmel.com: se cambia en ross_brand/marca.json
@@ -41,6 +43,11 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_US'} />
     <meta property="og:site_name" content="tools.rossmel.com" />
+    <meta property="og:image" content={abs(ogImage)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href={BRAND} crossorigin />
     <link rel="stylesheet" href={`${BRAND}/fuentes.css`} />
     <link rel="stylesheet" href={`${BRAND}/marca.css`} />
