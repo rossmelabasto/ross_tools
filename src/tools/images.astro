@@ -1,0 +1,189 @@
+---
+import type { Lang } from '../i18n';
+import Segmented from '../components/ui/Segmented.astro';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { files: 'Imágenes', empty: 'Elegir o soltar imágenes', many: '{n} imágenes', hint: 'JPG, PNG, WebP, AVIF, GIF o HEIC del iPhone · varias a la vez',
+    format: 'Convertir a', quality: 'Calidad', width: 'Ancho máximo (px)', widthPh: 'Original', convert: 'Convertir', all: 'Descargar todo (ZIP)',
+    lossless: 'PNG no tiene pérdida: se comprime al máximo sin cambiar ningún píxel.',
+    tips: 'Qué formato elegir',
+    tip1: 'WebP: el más práctico para la web; pesa bastante menos que JPG y lo abre cualquier navegador.',
+    tip2: 'AVIF: el que menos pesa, pero tarda más en convertir y algunos programas viejos no lo abren.',
+    tip3: 'JPG: el más compatible (WhatsApp, Word, impresoras). PNG: para capturas, logos o si necesitas transparencia sin pérdida.',
+    privacy: 'Tus fotos no salen de tu equipo: la conversión ocurre en tu navegador.' },
+  en: { files: 'Images', empty: 'Choose or drop images', many: '{n} images', hint: 'JPG, PNG, WebP, AVIF, GIF or iPhone HEIC · many at once',
+    format: 'Convert to', quality: 'Quality', width: 'Max width (px)', widthPh: 'Original', convert: 'Convert', all: 'Download all (ZIP)',
+    lossless: 'PNG is lossless: it is compressed as much as possible without changing a single pixel.',
+    tips: 'Which format to pick',
+    tip1: 'WebP: the most practical for the web; much lighter than JPG and every browser opens it.',
+    tip2: 'AVIF: the lightest, but slower to convert and some old apps cannot open it.',
+    tip3: 'JPG: the most compatible (WhatsApp, Word, printers). PNG: for screenshots, logos or lossless transparency.',
+    privacy: 'Your photos never leave your device: the conversion happens in your browser.' },
+}[lang];
+---
+<form id="img-form" class="space-y-4" onsubmit="return false">
+  <FileField id="files" label={T.files} empty={T.empty} many={T.many} hint={T.hint} accept="image/*,.heic,.heif" multiple />
+  <div>
+    <span class="label">{T.format}</span>
+    <Segmented id="format" label={T.format} value="webp" options={[
+      { value: 'webp', label: 'WebP' }, { value: 'avif', label: 'AVIF' }, { value: 'jpeg', label: 'JPG' }, { value: 'png', label: 'PNG' },
+    ]} />
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div id="quality-box">
+      <label class="label" for="quality">{T.quality}: <output id="quality-out">80</output></label>
+      <input id="quality" type="range" min="10" max="100" step="1" value="80" class="mt-2 w-full" />
+    </div>
+    <p id="lossless" class="hidden self-end text-sm text-muted">{T.lossless}</p>
+    <div>
+      <label class="label" for="max-width">{T.width}</label>
+      <input id="max-width" type="number" inputmode="numeric" min="16" max="20000" step="1" class="field" placeholder={T.widthPh} />
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <button id="convert" type="button" class="btn-primary" disabled><Icon name="RefreshCw" size={16} /> <span>{T.convert}</span></button>
+    <button id="zip" type="button" class="btn" hidden><Icon name="Archive" size={16} /> {T.all}</button>
+  </div>
+  <p class="flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+</form>
+
+<ul id="results" class="mt-6 space-y-2" aria-live="polite"></ul>
+
+<template id="row">
+  <li class="card flex flex-wrap items-center gap-3 p-3">
+    <img class="thumb size-14 shrink-0 rounded-lg border border-line bg-bg-3 object-cover" alt="" />
+    <div class="min-w-0 flex-1">
+      <p class="name truncate text-sm font-medium"></p>
+      <p class="info text-xs text-muted"></p>
+    </div>
+    <span class="state text-sm"></span>
+    <a class="download btn hidden py-1" download><Icon name="Download" size={16} /> <span class="ext"></span></a>
+  </li>
+</template>
+
+<article class="mt-10 max-w-2xl space-y-2 text-sm text-muted">
+  <h2 class="flex items-center gap-2 font-display text-lg font-semibold text-fg"><Icon name="Lightbulb" size={18} class="text-accent-text" />{T.tips}</h2>
+  <p>{T.tip1}</p><p>{T.tip2}</p><p>{T.tip3}</p>
+</article>
+
+<script>
+  import type { Format, Job, Result } from '../lib/image-worker';
+  import { zipSync } from 'fflate';
+
+  const en = document.documentElement.lang === 'en';
+  const M = en
+    ? { waiting: 'Waiting…', working: 'Converting…', failed: 'Could not convert', heicNote: 'iPhone photo (HEIC)', converting: 'Converting…' }
+    : { waiting: 'En espera…', working: 'Convirtiendo…', failed: 'No se pudo convertir', heicNote: 'Foto de iPhone (HEIC)', converting: 'Convirtiendo…' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const files = $<HTMLInputElement>('files');
+  const nf = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
+  const size = (b: number) => (b < 1024 * 1024 ? `${nf.format(b / 1024)} KB` : `${nf.format(b / 1024 / 1024)} MB`);
+  const format = () => (document.querySelector('input[name=format]:checked') as HTMLInputElement).value as Format;
+  const EXT: Record<Format, string> = { jpeg: 'jpg', png: 'png', webp: 'webp', avif: 'avif' };
+  const MIME: Record<Format, string> = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif' };
+
+  // Un solo worker, reutilizado: los codificadores se cargan una vez y quedan listos
+  const worker = new Worker(new URL('../lib/image-worker.ts', import.meta.url), { type: 'module' });
+  const pending = new Map<number, (r: Result) => void>();
+  worker.onmessage = (e: MessageEvent<Result>) => { pending.get(e.data.id)?.(e.data); pending.delete(e.data.id); };
+  let nextId = 0;
+  const run = (job: Omit<Job, 'id'>) => new Promise<Result>((resolve) => {
+    const id = nextId++;
+    pending.set(id, resolve);
+    worker.postMessage({ ...job, id });
+  });
+
+  let outputs: { name: string; blob: Blob }[] = [];
+  let urls: string[] = []; // URLs de objeto creadas, para liberarlas al reconvertir
+
+  // La calidad no aplica a PNG (sin pérdida)
+  function syncFormat() {
+    const png = format() === 'png';
+    $('quality-box').classList.toggle('hidden', png);
+    $('lossless').classList.toggle('hidden', !png);
+  }
+  $('format').addEventListener('change', syncFormat);
+  $('quality').addEventListener('input', () => ($('quality-out').textContent = $<HTMLInputElement>('quality').value));
+  files.addEventListener('change', () => { ($('convert') as HTMLButtonElement).disabled = !files.files?.length; });
+
+  $('convert').addEventListener('click', async () => {
+    const list = [...(files.files ?? [])];
+    if (!list.length) return;
+    const btn = $<HTMLButtonElement>('convert');
+    const label = btn.querySelector('span')!;
+    const original = label.textContent;
+    btn.disabled = true; label.textContent = M.converting;
+    urls.forEach(URL.revokeObjectURL); urls = []; outputs = [];
+    $('zip').hidden = true;
+
+    const fmt = format();
+    const quality = Number($<HTMLInputElement>('quality').value);
+    const maxWidth = Number($<HTMLInputElement>('max-width').value) || 0;
+    const tpl = $<HTMLTemplateElement>('row');
+    const box = $('results');
+    box.replaceChildren();
+
+    // Una fila por imagen (textos con textContent: el nombre del archivo nunca se trata como HTML)
+    const rows = list.map((file) => {
+      const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+      li.querySelector('.name')!.textContent = file.name;
+      li.querySelector('.info')!.textContent = size(file.size);
+      li.querySelector('.state')!.textContent = M.waiting;
+      box.append(li);
+      return li;
+    });
+
+    // Una a la vez: varias en paralelo saturarían la memoria con fotos grandes
+    for (const [i, file] of list.entries()) {
+      const li = rows[i];
+      const state = li.querySelector<HTMLElement>('.state')!;
+      state.className = 'state text-sm text-muted';
+      state.textContent = M.working;
+      const r = await run({ file, format: fmt, quality, maxWidth });
+      if (!r.ok) {
+        state.className = 'state text-sm text-danger';
+        state.textContent = M.failed;
+        li.title = r.error;
+        continue;
+      }
+      const blob = new Blob([r.buffer], { type: MIME[fmt] });
+      const name = `${file.name.replace(/\.[^.]+$/, '')}.${EXT[fmt]}`;
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      outputs.push({ name, blob });
+      (li.querySelector('.thumb') as HTMLImageElement).src = url;
+      const diff = Math.round((1 - blob.size / file.size) * 100);
+      li.querySelector('.info')!.textContent = `${size(file.size)} → ${size(blob.size)} · ${r.width}×${r.height}`;
+      state.className = `state text-sm font-semibold ${diff >= 0 ? 'text-success' : 'text-danger'}`;
+      state.textContent = diff >= 0 ? `−${diff}%` : `+${-diff}%`;
+      const a = li.querySelector<HTMLAnchorElement>('.download')!;
+      a.href = url; a.download = name; a.classList.remove('hidden');
+      a.querySelector('.ext')!.textContent = EXT[fmt].toUpperCase();
+    }
+    $('zip').hidden = outputs.length < 2;
+    btn.disabled = false; label.textContent = original;
+  });
+
+  // ZIP con fflate. level 0 = solo empaquetar: las imágenes ya vienen comprimidas
+  $('zip').addEventListener('click', async () => {
+    const entries: Record<string, [Uint8Array, { level: 0 }]> = {};
+    const used = new Set<string>();
+    for (const o of outputs) {
+      let name = o.name, n = 1;
+      while (used.has(name)) name = o.name.replace(/(\.\w+)$/, `-${n++}$1`); // evita nombres repetidos
+      used.add(name);
+      entries[name] = [new Uint8Array(await o.blob.arrayBuffer()), { level: 0 }];
+    }
+    const zip = zipSync(entries);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([zip.buffer as ArrayBuffer], { type: 'application/zip' }));
+    a.download = en ? 'images.zip' : 'imagenes.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  });
+
+  syncFormat();
+</script>

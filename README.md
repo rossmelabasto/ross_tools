@@ -6,6 +6,7 @@ Herramientas web gratis que corren en el navegador: sin registro, nada se sube a
 | Tool / Herramienta | ES | EN |
 |---|---|---|
 | QR code generator (colors, logo, PNG/SVG, WiFi) | `/generador-qr` | `/en/qr-code-generator` |
+| Image converter: JPG/PNG/WebP/AVIF, iPhone HEIC, resize, ZIP | `/convertir-imagenes` | `/en/image-converter` |
 | Giant full-screen text sign (shareable link) | `/cartel` | `/en/giant-text-sign` |
 | Word and character counter | `/contador-palabras` | `/en/word-counter` |
 | Case converter + text cleanup | `/convertir-texto` | `/en/text-case-converter` |
@@ -19,6 +20,8 @@ Herramientas web gratis que corren en el navegador: sin registro, nada se sube a
 
 - [Astro](https://astro.build) 7, static output: every page is pre-rendered HTML; each tool is a small `<script>` bundled by Vite.
 - Tailwind CSS v4. Colors and fonts come from `brand.rossmel.com` (the `ross_brand` design system), with a local fallback in `src/styles/global.css`.
+- Images: [jSquash](https://github.com/jamsinclair/jSquash) (Squoosh's MozJPEG, WebP, AVIF and OxiPNG encoders in WebAssembly) running in a Web Worker, [`heic-to`](https://github.com/hoppergee/heic-to) (libheif, LGPL-3.0, loaded as a separate unmodified chunk only for HEIC files) and [`fflate`](https://github.com/101arrowz/fflate) for ZIP. Each encoder is downloaded only when its format is picked.
+- Icons: [Lucide](https://lucide.dev) (`lucide-static`, ISC), inlined as SVG at build time.
 - Libraries: [`qr-code-styling`](https://github.com/kozakdenys/qr-code-styling), [`diff`](https://github.com/kpdecker/jsdiff) (Myers algorithm), [`js-md5`](https://github.com/emn178/js-md5). Everything else uses browser APIs (`Intl.Segmenter`, Web Crypto, `URL`, `TextEncoder`, Fullscreen).
 - Light/dark theme (follows the system, remembers the choice) and Spanish/English with `hreflang`.
 
@@ -35,6 +38,20 @@ src/lib/                 pure functions (text, encoding), testable in Node
 ```
 
 Adding a tool: an entry in `src/data/tools.ts` + `src/tools/<id>.astro` + register it in `src/components/ToolPage.astro`.
+
+## Tool suggestions (`/sugerir`, `/en/suggest`)
+
+The only server-side piece: a Cloudflare Pages Function (`functions/api/suggest.ts`) that stores suggestions in
+Cloudflare D1 and notifies via Telegram. Defenses: same-origin check, body size limit, honeypot field,
+server-side Turnstile verification, 5 submissions/hour per IP (stored as a SHA-256 of IP + day + secret, never the IP),
+parameterized SQL, HTML-escaped notifications. Suggestions are never shown publicly.
+
+- D1 binding `DB` is declared in `wrangler.jsonc`; schema in `migrations/` (`npx wrangler d1 migrations apply ross-tools --remote`).
+- Secrets (Pages → Settings → Variables and Secrets, type *Secret*): `TURNSTILE_SECRET_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+- Read suggestions: `npx wrangler d1 execute ross-tools --remote --command "SELECT * FROM suggestions ORDER BY id DESC"`.
+- Local test: put `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA` in `.dev.vars` (git-ignored), build with
+  `PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run build`, run `npx wrangler d1 migrations apply ross-tools --local`
+  and `npx wrangler pages dev` (http://localhost:8788).
 
 ## Development
 

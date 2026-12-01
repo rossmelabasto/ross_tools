@@ -1,7 +1,7 @@
 {
   "name": "ross_tools",
   "type": "module",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -12,9 +12,15 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/jpeg": "^1.6.0",
+    "@jsquash/oxipng": "^2.3.0",
+    "@jsquash/webp": "^1.5.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "diff": "^9.0.0",
+    "fflate": "^0.8.3",
+    "heic-to": "^1.6.7",
     "js-md5": "^0.11.0",
     "lucide-static": "^1.85.0",
     "qr-code-styling": "^1.9.2",

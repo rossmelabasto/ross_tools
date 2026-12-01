@@ -6,7 +6,7 @@ import type * as lucide from 'lucide-static';
 
 export type IconName = keyof typeof lucide;
 
-export type Category = 'qr' | 'text' | 'dev';
+export type Category = 'qr' | 'image' | 'text' | 'dev';
 
 interface Locale {
   slug: string; // ruta (sin /en)
@@ -19,6 +19,7 @@ export interface Tool { id: string; category: Category; icon: IconName; es: Loca
 
 export const categories: Record<Category, { icon: IconName } & Record<Lang, string>> = {
   qr: { icon: 'QrCode', es: 'QR', en: 'QR' },
+  image: { icon: 'Image', es: 'Imágenes', en: 'Images' },
   text: { icon: 'Type', es: 'Texto', en: 'Text' },
   dev: { icon: 'CodeXml', es: 'Desarrollo', en: 'Developer' },
 };
@@ -32,6 +33,15 @@ export const tools: Tool[] = [
     en: { slug: 'qr-code-generator', name: 'QR code generator', title: 'Free QR code generator with logo and colors',
       description: 'Create custom QR codes with your colors and your logo in the center. Download as PNG or SVG, no sign-up.',
       keywords: ['qr', 'code', 'logo', 'wifi', 'link', 'png', 'svg'] },
+  },
+  {
+    id: 'images', category: 'image', icon: 'ImageUp',
+    es: { slug: 'convertir-imagenes', name: 'Convertir imágenes', title: 'Convertir imágenes a JPG, PNG, WebP y AVIF (también HEIC de iPhone)',
+      description: 'Convierte, comprime y redimensiona fotos a JPG, PNG, WebP o AVIF, incluidas las HEIC del iPhone. Varias a la vez y sin subirlas.',
+      keywords: ['imagen', 'foto', 'convertir', 'comprimir', 'redimensionar', 'heic', 'iphone', 'webp', 'avif', 'jpg', 'png'] },
+    en: { slug: 'image-converter', name: 'Image converter', title: 'Convert images to JPG, PNG, WebP and AVIF (iPhone HEIC too)',
+      description: 'Convert, compress and resize photos to JPG, PNG, WebP or AVIF, including iPhone HEIC. Many at once, never uploaded.',
+      keywords: ['image', 'photo', 'convert', 'compress', 'resize', 'heic', 'iphone', 'webp', 'avif', 'jpg', 'png'] },
   },
   {
     id: 'sign', category: 'text', icon: 'Megaphone',
