@@ -1,0 +1,312 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Archivo PDF', empty: 'Elegir o soltar un PDF', hint: 'Libros, apuntes o informes largos',
+    how: 'Cómo marcar dónde empieza cada capítulo', outline: 'Usar los marcadores del PDF', outline2: 'Incluir subtítulos',
+    text: 'Buscar «Capítulo N» en el texto', every: 'Cada', everyUnit: 'páginas', everyGo: 'Aplicar',
+    ranges: 'O escribe los rangos', rangesHint: 'Ej.: 1-18, 19-68, 69-122', rangesGo: 'Aplicar rangos', clear: 'Quitar todos los cortes',
+    thumbsTitle: 'Páginas', thumbsHelp: 'Toca una página para que ahí empiece un capítulo; tócala otra vez para quitar el corte.',
+    listTitle: 'Archivos que se van a crear', zip: 'Descargar todo (ZIP)',
+    privacy: 'El PDF no sale de tu equipo: se corta en tu navegador y cada parte conserva la calidad original.' },
+  en: { file: 'PDF file', empty: 'Choose or drop a PDF', hint: 'Books, notes or long reports',
+    how: 'How to mark where each chapter starts', outline: 'Use the PDF bookmarks', outline2: 'Include subheadings',
+    text: 'Look for “Chapter N” in the text', every: 'Every', everyUnit: 'pages', everyGo: 'Apply',
+    ranges: 'Or type the ranges', rangesHint: 'E.g. 1-18, 19-68, 69-122', rangesGo: 'Apply ranges', clear: 'Remove all cuts',
+    thumbsTitle: 'Pages', thumbsHelp: 'Tap a page to start a chapter there; tap it again to remove the cut.',
+    listTitle: 'Files that will be created', zip: 'Download everything (ZIP)',
+    privacy: 'Your PDF never leaves your device: it is split in your browser and every part keeps the original quality.' },
+}[lang];
+---
+<FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="application/pdf,.pdf" />
+<div id="tools" class="mt-4 hidden space-y-5">
+  <p id="info" class="text-sm text-muted" role="status"></p>
+
+  <section class="card space-y-3" aria-labelledby="how">
+    <h2 id="how" class="font-display text-lg font-semibold">{T.how}</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="use-outline" type="button" class="btn hidden"><Icon name="ListTree" size={16} /> {T.outline}</button>
+      <label id="outline2-wrap" class="hidden cursor-pointer items-center gap-2 text-sm [&:not(.hidden)]:flex"><input id="outline2" type="checkbox" class="switch" /> {T.outline2}</label>
+      <button id="use-text" type="button" class="btn"><Icon name="ScanText" size={16} /> <span>{T.text}</span></button>
+      <span class="inline-flex items-center gap-2 text-sm text-muted">
+        {T.every} <input id="every" type="number" min="1" value="20" inputmode="numeric" class="field w-20 py-1" aria-label={T.every} /> {T.everyUnit}
+        <button id="use-every" type="button" class="btn py-1">{T.everyGo}</button>
+      </span>
+      <button id="clear" type="button" class="btn"><Icon name="Eraser" size={16} /> {T.clear}</button>
+    </div>
+    <div>
+      <label class="label" for="ranges">{T.ranges}</label>
+      <div class="flex flex-wrap gap-2">
+        <input id="ranges" type="text" class="field min-w-0 flex-1 basis-56" placeholder={T.rangesHint} spellcheck="false" autocomplete="off" />
+        <button id="use-ranges" type="button" class="btn">{T.rangesGo}</button>
+      </div>
+    </div>
+    <p id="hint" class="text-sm" role="status"></p>
+  </section>
+
+  <section aria-labelledby="list-title" class="space-y-3">
+    <h2 id="list-title" class="font-display text-lg font-semibold">{T.listTitle}</h2>
+    <ol id="chapters" class="space-y-2"></ol>
+    <div class="flex flex-wrap items-center gap-3">
+      <button id="zip" type="button" class="btn-primary"><Icon name="Download" size={16} /> <span>{T.zip}</span></button>
+      <p id="status" class="text-sm" role="status"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="thumbs-title" class="space-y-2">
+    <h2 id="thumbs-title" class="font-display text-lg font-semibold">{T.thumbsTitle}</h2>
+    <p class="text-sm text-muted">{T.thumbsHelp}</p>
+    <ol id="grid" class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"></ol>
+  </section>
+</div>
+<p class="mt-2 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+
+<script>
+  import { pdfLib, openForRender, renderPage, thumbScale, pdfError, readOutline, pageLines, type OutlineEntry } from '../lib/pdf';
+  import { downloadBlob, zipBlob, baseName } from '../lib/files';
+  import { formatBytes } from '../lib/image-client';
+  import { rangesFromStarts, normalizeStarts, startsEvery, parseRanges, rangeLabel, chapterFileName, detectChapters } from '../lib/chapters';
+  import type { PDFDocumentProxy } from 'pdfjs-dist';
+
+  const en = document.documentElement.lang === 'en';
+  const L = en
+    ? { pages: 'pages', page: 'page', pg: 'p.', part: 'Part', start: 'Starts a chapter here', name: 'Name of the file', one: 'Download this part',
+        marks: 'bookmarks', noOutline: 'This PDF has no bookmarks.', outlineOk: (n: number) => `${n} chapters found in the bookmarks.`,
+        textBusy: (n: number, t: number) => `Reading text… ${n}/${t}`, textNone: 'No headings like “Chapter N” at the top of the pages (or the PDF is a scan, with no text). Mark the pages by hand.',
+        textOk: (n: number) => `${n} chapters found in the text. Check them against the pages.`, everyOk: (n: number) => `Cut into ${n} parts.`,
+        err: { empty: 'Type at least one range.', syntax: (t?: string) => `I can’t read “${t}”. Use the form 1-18.`, range: (t?: string) => `“${t}” is outside the PDF’s pages.`, order: (t?: string) => `“${t}” overlaps the previous range.` },
+        working: 'Working…', done: 'Done', building: (n: number, t: number) => `Creating ${n}/${t}…`, one1: 'Only one part: mark at least one cut.', cleared: 'Cuts removed.' }
+    : { pages: 'páginas', page: 'página', pg: 'pág.', part: 'Parte', start: 'Aquí empieza un capítulo', name: 'Nombre del archivo', one: 'Descargar esta parte',
+        marks: 'marcadores', noOutline: 'Este PDF no tiene marcadores.', outlineOk: (n: number) => `${n} capítulos encontrados en los marcadores.`,
+        textBusy: (n: number, t: number) => `Leyendo el texto… ${n}/${t}`, textNone: 'No encontré títulos tipo «Capítulo N» al inicio de las páginas (o el PDF es un escaneo, sin texto). Marca las páginas a mano.',
+        textOk: (n: number) => `${n} capítulos encontrados en el texto. Revísalos contra las páginas.`, everyOk: (n: number) => `Cortado en ${n} partes.`,
+        err: { empty: 'Escribe al menos un rango.', syntax: (t?: string) => `No entiendo «${t}». Usa el formato 1-18.`, range: (t?: string) => `«${t}» queda fuera de las páginas del PDF.`, order: (t?: string) => `«${t}» se cruza con el rango anterior.` },
+        working: 'Procesando…', done: 'Listo', building: (n: number, t: number) => `Creando ${n}/${t}…`, one1: 'Solo hay una parte: marca al menos un corte.', cleared: 'Cortes quitados.' };
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const grid = $('grid'), list = $('chapters'), status = $('status'), hint = $('hint'), info = $('info');
+
+  let doc: PDFDocumentProxy | null = null;
+  let bytes: ArrayBuffer | null = null;
+  let total = 0, base = 'documento', outline: OutlineEntry[] = [];
+  let starts: number[] = [1];
+  const names = new Map<number, string>(); // nombre elegido por página de inicio
+  let thumbCells: HTMLLIElement[] = [];
+  let thumbRun = 0; // invalida las miniaturas pendientes al abrir otro PDF
+
+  const say = (el: HTMLElement, text: string, tone: '' | 'text-danger' | 'text-success' = '') => { el.className = `text-sm ${tone}`; el.textContent = text; };
+  const defaultName = (i: number) => `${L.part} ${i + 1}`;
+
+  function setStarts(next: number[], keepNames = true) {
+    starts = normalizeStarts(next, total);
+    if (!keepNames) names.clear();
+    for (const k of [...names.keys()]) if (!starts.includes(k)) names.delete(k);
+    draw();
+  }
+
+  // --- Lista de capítulos y marcas en las miniaturas -------------------------------------------------
+  function draw() {
+    const ranges = rangesFromStarts(starts, total);
+    list.replaceChildren(...ranges.map((r, i) => {
+      const li = document.createElement('li');
+      li.className = 'card flex flex-wrap items-center gap-2 p-2';
+      const num = document.createElement('span');
+      num.className = 'grid size-9 shrink-0 place-items-center rounded bg-bg-3 font-display font-bold text-accent-text';
+      num.textContent = String(i + 1);
+      const input = document.createElement('input');
+      input.type = 'text'; input.className = 'field min-w-0 flex-1 basis-48 py-1'; input.maxLength = 120;
+      input.value = names.get(r.start) ?? ''; input.placeholder = defaultName(i);
+      input.setAttribute('aria-label', `${L.name} ${i + 1}`);
+      input.addEventListener('input', () => { if (input.value.trim()) names.set(r.start, input.value); else names.delete(r.start); });
+      const span = document.createElement('span');
+      span.className = 'shrink-0 text-xs text-muted';
+      span.textContent = `${rangeLabel(r, L.pg)} · ${r.end - r.start + 1} ${r.end === r.start ? L.page : L.pages}`;
+      const one = document.createElement('button');
+      one.type = 'button'; one.className = 'btn px-2 py-1'; one.title = L.one; one.setAttribute('aria-label', `${L.one}: ${i + 1}`);
+      one.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>';
+      one.addEventListener('click', () => job(one, async () => {
+        const src = await load();
+        const data = await part(src, r);
+        downloadBlob(new Blob([data as BlobPart], { type: 'application/pdf' }), chapterFileName(i, ranges.length, names.get(r.start) ?? '', defaultName(i)));
+      }));
+      li.append(num, input, span, one);
+      return li;
+    }));
+    thumbCells.forEach((cell, k) => {
+      const isStart = starts.includes(k + 1);
+      cell.classList.toggle('border-accent', isStart);
+      cell.classList.toggle('ring-2', isStart);
+      cell.classList.toggle('ring-accent/40', isStart);
+      cell.querySelector('[data-flag]')?.classList.toggle('hidden', !isStart);
+      cell.querySelector('button')?.setAttribute('aria-pressed', String(isStart));
+    });
+  }
+
+  // --- Miniaturas: se dibujan cuando entran en pantalla, de una en una --------------------------------
+  function buildGrid() {
+    const run = ++thumbRun;
+    const queue: number[] = [];
+    let busy = false;
+    const pump = async () => {
+      if (busy) return;
+      busy = true;
+      while (queue.length && run === thumbRun && doc) {
+        const n = queue.shift()!;
+        try {
+          const canvas = await renderPage(doc, n, await thumbScale(doc, n, 130));
+          const img = thumbCells[n - 1]?.querySelector('img');
+          if (img && run === thumbRun) img.src = canvas.toDataURL('image/jpeg', 0.7);
+        } catch { /* una miniatura que falla no impide cortar */ }
+      }
+      busy = false;
+    };
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); queue.push(Number((e.target as HTMLElement).dataset.n)); }
+      void pump();
+    }, { rootMargin: '400px' });
+    thumbCells = Array.from({ length: total }, (_, k) => {
+      const li = document.createElement('li');
+      li.dataset.n = String(k + 1);
+      li.className = 'card relative p-1 transition';
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'grid aspect-[3/4] w-full place-items-center overflow-hidden rounded bg-bg-3';
+      b.setAttribute('aria-label', `${L.page} ${k + 1}: ${L.start}`);
+      const img = document.createElement('img');
+      img.alt = ''; img.className = 'max-h-full max-w-full bg-white'; img.decoding = 'async';
+      b.append(img);
+      b.addEventListener('click', () => {
+        const n = k + 1;
+        if (n === 1) return; // la primera página siempre abre el primer archivo
+        setStarts(starts.includes(n) ? starts.filter((s) => s !== n) : [...starts, n]);
+      });
+      const num = document.createElement('span');
+      num.className = 'pointer-events-none absolute left-2 top-2 rounded bg-bg/85 px-1 text-xs font-semibold';
+      num.textContent = String(k + 1);
+      const flag = document.createElement('span');
+      flag.dataset.flag = '1';
+      flag.className = 'pointer-events-none absolute bottom-2 right-2 hidden rounded bg-accent px-1 text-[10px] font-bold text-accent-ink';
+      flag.textContent = '✂';
+      li.append(b, num, flag);
+      io.observe(li);
+      return li;
+    });
+    grid.replaceChildren(...thumbCells);
+  }
+
+  // --- Abrir el PDF ------------------------------------------------------------------------------------
+  $('file').addEventListener('change', async () => {
+    const file = $<HTMLInputElement>('file').files?.[0];
+    if (!file) return;
+    say(info, L.working); say(status, ''); say(hint, '');
+    $('tools').classList.remove('hidden');
+    list.replaceChildren(); grid.replaceChildren();
+    try {
+      thumbRun++; doc?.loadingTask.destroy(); doc = null; names.clear();
+      bytes = await file.arrayBuffer();
+      base = baseName(file.name);
+      doc = await openForRender(bytes);
+      total = doc.numPages;
+      outline = await readOutline(doc);
+      starts = [1];
+      const top = outline.filter((o) => o.level === 1).length;
+      $('use-outline').classList.toggle('hidden', !outline.length);
+      $('outline2-wrap').classList.toggle('hidden', !outline.some((o) => o.level === 2));
+      $<HTMLInputElement>('outline2').checked = false;
+      say(info, `${total} ${L.pages}${outline.length ? ` · ${top} ${L.marks}` : ''}`);
+      if (!outline.length) say(hint, L.noOutline, '');
+      buildGrid(); draw();
+    } catch (e) {
+      say(info, pdfError(e, en), 'text-danger');
+    }
+  });
+
+  // --- Formas de marcar los cortes ---------------------------------------------------------------------
+  $('use-outline').addEventListener('click', () => {
+    const maxLevel = $<HTMLInputElement>('outline2').checked ? 2 : 1;
+    const picked = outline.filter((o) => o.level <= maxLevel);
+    names.clear();
+    for (const o of picked) if (o.title && !names.has(o.page)) names.set(o.page, o.title);
+    setStarts(picked.map((o) => o.page));
+    say(hint, L.outlineOk(rangesFromStarts(starts, total).length), 'text-success');
+  });
+  $('outline2').addEventListener('change', () => { if (starts.length > 1 && names.size) $('use-outline').click(); });
+
+  $('use-text').addEventListener('click', async () => {
+    if (!doc) return;
+    const btn = $<HTMLButtonElement>('use-text'), label = btn.querySelector('span')!, original = label.textContent;
+    btn.disabled = true;
+    try {
+      const pages = [];
+      for (let n = 1; n <= total; n++) {
+        pages.push({ page: n, lines: (await pageLines(doc, n)).slice(0, 8) });
+        if (n % 20 === 0) label.textContent = L.textBusy(n, total);
+      }
+      const found = detectChapters(pages);
+      if (!found.length) { say(hint, L.textNone, 'text-danger'); return; }
+      names.clear();
+      for (const d of found) names.set(d.page, d.title);
+      setStarts(found.map((d) => d.page));
+      say(hint, L.textOk(found.length), 'text-success');
+    } catch (e) { say(hint, (e as Error).message, 'text-danger'); }
+    finally { btn.disabled = false; label.textContent = original; }
+  });
+
+  $('use-every').addEventListener('click', () => {
+    const n = Number($<HTMLInputElement>('every').value);
+    names.clear();
+    setStarts(startsEvery(n, total));
+    say(hint, L.everyOk(starts.length), 'text-success');
+  });
+
+  $('use-ranges').addEventListener('click', () => {
+    const r = parseRanges($<HTMLInputElement>('ranges').value, total);
+    if (!r.ok) { const f = L.err[r.error]; say(hint, typeof f === 'function' ? f(r.token) : f, 'text-danger'); return; }
+    names.clear();
+    setStarts(r.starts);
+    say(hint, L.everyOk(starts.length), 'text-success');
+  });
+
+  $('clear').addEventListener('click', () => { names.clear(); setStarts([1]); say(hint, L.cleared, ''); });
+
+  // --- Crear los PDF -----------------------------------------------------------------------------------
+  async function load() {
+    const { PDFDocument } = await pdfLib();
+    return PDFDocument.load(bytes!, { updateMetadata: false });
+  }
+  // copyPages copia las páginas tal cual (sin volver a dibujar ni comprimir): misma calidad que el original
+  async function part(src: Awaited<ReturnType<typeof load>>, r: { start: number; end: number }) {
+    const { PDFDocument } = await pdfLib();
+    const out = await PDFDocument.create();
+    const idx = Array.from({ length: r.end - r.start + 1 }, (_, k) => r.start - 1 + k);
+    for (const p of await out.copyPages(src, idx)) out.addPage(p);
+    return out.save();
+  }
+  async function job(btn: HTMLButtonElement, run: () => Promise<void>) {
+    btn.disabled = true; status.textContent = '';
+    try { await run(); }
+    catch (e) { say(status, (e as Error).message, 'text-danger'); }
+    finally { btn.disabled = false; }
+  }
+
+  $('zip').addEventListener('click', () => {
+    const btn = $<HTMLButtonElement>('zip'), label = btn.querySelector('span')!, original = label.textContent;
+    void job(btn, async () => {
+      const ranges = rangesFromStarts(starts, total);
+      if (ranges.length < 2) throw new Error(L.one1);
+      const src = await load();
+      const files = [];
+      for (const [i, r] of ranges.entries()) {
+        label.textContent = L.building(i + 1, ranges.length);
+        // Cede el hilo entre archivos para que el botón y la página sigan respondiendo
+        await new Promise((res) => setTimeout(res, 0));
+        files.push({ name: chapterFileName(i, ranges.length, names.get(r.start) ?? '', defaultName(i)), data: await part(src, r) });
+      }
+      const zip = await zipBlob(files);
+      downloadBlob(zip, `${base} - ${en ? 'by chapters' : 'por capitulos'}.zip`);
+      say(status, `${L.done}: ${files.length} PDF · ${formatBytes(zip.size)}`, 'text-success');
+    }).finally(() => { label.textContent = original; });
+  });
+</script>

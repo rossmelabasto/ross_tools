@@ -81,6 +81,15 @@ export const tools: Tool[] = [
       keywords: ['split', 'extract', 'rotate', 'reorder', 'delete', 'pages', 'pdf', 'organize'] },
   },
   {
+    id: 'pdf-chapters', category: 'pdf', icon: 'BookOpen',
+    es: { slug: 'partir-pdf-por-capitulos', name: 'Partir PDF por capítulos', title: 'Partir un PDF por capítulos y descargarlos en un ZIP',
+      description: 'Divide un libro o PDF largo en un archivo por capítulo: usa sus marcadores, busca «Capítulo N» en el texto, marca las páginas a mano o escribe los rangos.',
+      keywords: ['partir', 'dividir', 'separar', 'capítulos', 'libro', 'pdf', 'marcadores', 'rangos', 'zip', 'split'] },
+    en: { slug: 'split-pdf-by-chapters', name: 'Split PDF by chapters', title: 'Split a PDF by chapters and download them as a ZIP',
+      description: 'Split a book or long PDF into one file per chapter: use its bookmarks, look for “Chapter N” in the text, mark pages by hand or type the ranges.',
+      keywords: ['split', 'divide', 'chapters', 'book', 'pdf', 'bookmarks', 'ranges', 'zip', 'separate'] },
+  },
+  {
     id: 'images-to-pdf', category: 'pdf', icon: 'FileImage',
     es: { slug: 'imagenes-a-pdf', name: 'Imágenes a PDF', title: 'Convertir imágenes o fotos a PDF (JPG, PNG, HEIC)',
       description: 'Junta fotos o escaneos del celular en un solo PDF, en A4, carta o al tamaño de cada imagen.',

@@ -51,3 +51,47 @@ export function pdfError(err: unknown, en: boolean) {
   if (/invalid|parse|header/i.test(msg)) return en ? 'This file does not look like a valid PDF.' : 'Este archivo no parece un PDF válido.';
   return (en ? 'Could not open the PDF: ' : 'No se pudo abrir el PDF: ') + msg;
 }
+
+export interface OutlineEntry { title: string; level: number; page: number }
+
+/**
+ * Marcadores del PDF (el índice lateral de los visores), aplanados en orden, con su nivel (1 = capítulos)
+ * y la página (desde 1) a la que apuntan. Los que no apuntan a una página se saltan.
+ */
+export async function readOutline(doc: PDFDocumentProxy): Promise<OutlineEntry[]> {
+  const out: OutlineEntry[] = [];
+  type Node = { title: string; dest: unknown; items?: Node[] };
+  const walk = async (nodes: Node[], level: number) => {
+    for (const node of nodes) {
+      try {
+        const dest = typeof node.dest === 'string' ? await doc.getDestination(node.dest) : (node.dest as unknown[] | null);
+        const target = dest?.[0];
+        const index = typeof target === 'number' ? target : target ? await doc.getPageIndex(target as { num: number; gen: number }) : -1;
+        if (index >= 0) out.push({ title: node.title.replace(/\s+/g, ' ').trim(), level, page: index + 1 });
+      } catch { /* destino roto: se ignora */ }
+      if (node.items?.length) await walk(node.items, level + 1);
+    }
+  };
+  const tree = (await doc.getOutline()) as Node[] | null;
+  if (tree?.length) await walk(tree, 1);
+  return out;
+}
+
+/** Líneas de texto de la página n (desde 1), agrupando los fragmentos que pdf.js entrega por su altura */
+export async function pageLines(doc: PDFDocumentProxy, n: number): Promise<string[]> {
+  const page = await doc.getPage(n);
+  const content = await page.getTextContent();
+  const lines: string[] = [];
+  let current = '', y = Number.NaN;
+  for (const item of content.items) {
+    if (!('str' in item)) continue;
+    const itemY = item.transform[5];
+    if (current && Math.abs(itemY - y) > 2) { lines.push(current); current = ''; }
+    current += item.str;
+    y = itemY;
+    if (item.hasEOL) { lines.push(current); current = ''; }
+  }
+  if (current) lines.push(current);
+  page.cleanup();
+  return lines;
+}

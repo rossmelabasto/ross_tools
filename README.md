@@ -11,6 +11,7 @@ Herramientas web gratis que corren en el navegador: sin registro, nada se sube a
 | Word/Excel/PowerPoint/LibreOffice to PDF (**server-side**, see below) | `/word-a-pdf` | `/en/word-to-pdf` |
 | Merge PDF (reorder files) | `/unir-pdf` | `/en/merge-pdf` |
 | Organize/split PDF: thumbnails, rotate, delete, reorder, extract, split to ZIP | `/organizar-pdf` | `/en/organize-pdf` |
+| Split PDF by chapters: bookmarks, text headings, hand-marked pages, page ranges, ZIP | `/partir-pdf-por-capitulos` | `/en/split-pdf-by-chapters` |
 | Images (incl. HEIC) to PDF: A4/Letter/fit, margins | `/imagenes-a-pdf` | `/en/images-to-pdf` |
 | PDF to JPG/PNG at 72/150/300 dpi | `/pdf-a-imagenes` | `/en/pdf-to-images` |
 | Giant full-screen text sign (shareable link) | `/cartel` | `/en/giant-text-sign` |
@@ -27,7 +28,7 @@ Herramientas web gratis que corren en el navegador: sin registro, nada se sube a
 - [Astro](https://astro.build) 7, static output: every page is pre-rendered HTML; each tool is a small `<script>` bundled by Vite.
 - Tailwind CSS v4. Colors and fonts come from `brand.rossmel.com` (the `ross_brand` design system), with a local fallback in `src/styles/global.css`.
 - Images: [jSquash](https://github.com/jamsinclair/jSquash) (Squoosh's MozJPEG, WebP, AVIF and OxiPNG encoders in WebAssembly) running in a Web Worker, [`heic-to`](https://github.com/hoppergee/heic-to) (libheif, LGPL-3.0, loaded as a separate unmodified chunk only for HEIC files) [`fflate`](https://github.com/101arrowz/fflate) for ZIP and [`exifr`](https://github.com/MikeKovarik/exifr) to read photo metadata. A target file size is reached with a binary search over the encoder quality. Each encoder is downloaded only when its format is picked.
-- PDF: [`pdf-lib`](https://pdf-lib.js.org) (MIT) creates and edits PDFs; [`pdf.js`](https://mozilla.github.io/pdf.js/) (`pdfjs-dist`, Apache-2.0, Firefox's viewer) renders pages to canvas for thumbnails and PDF→images. Both are lazy-loaded.
+- PDF: [`pdf-lib`](https://pdf-lib.js.org) (MIT) creates and edits PDFs; [`pdf.js`](https://mozilla.github.io/pdf.js/) (`pdfjs-dist`, Apache-2.0, Firefox's viewer) renders pages to canvas for thumbnails and PDF→images, and reads bookmarks and page text (split by chapters). Chapter parts are copied page by page with `copyPages`, never re-rendered, so they keep the original quality. The cut logic (ranges, text-heading detection, file names) is pure code in `src/lib/chapters.ts`. Both are lazy-loaded.
 - Icons: [Lucide](https://lucide.dev) (`lucide-static`, ISC), inlined as SVG at build time.
 - Libraries: [`qr-code-styling`](https://github.com/kozakdenys/qr-code-styling), [`diff`](https://github.com/kpdecker/jsdiff) (Myers algorithm), [`js-md5`](https://github.com/emn178/js-md5). Everything else uses browser APIs (`Intl.Segmenter`, Web Crypto, `URL`, `TextEncoder`, Fullscreen).
 - Light/dark theme (follows the system, remembers the choice) and Spanish/English with `hreflang`.
