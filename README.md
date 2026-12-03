@@ -1,7 +1,7 @@
 # ross_tools · tools.rossmel.com
 
-Free online tools that run entirely in the browser: no sign-up, nothing is uploaded.
-Herramientas web gratis que corren en el navegador: sin registro, nada se sube a un servidor.
+Free online tools that run in the browser: no sign-up, files stay on your device (the only exception is Word/Excel/PowerPoint to PDF, which needs a server).
+Herramientas web gratis que corren en el navegador: sin registro, tus archivos no salen de tu equipo (la excepción es Word/Excel/PowerPoint a PDF, que necesita un servidor).
 
 | Tool / Herramienta | ES | EN |
 |---|---|---|
@@ -87,3 +87,7 @@ Node 22, custom domain `tools.rossmel.com`. Analytics: Cloudflare Web Analytics 
 ## License
 
 MIT
+
+## Contributing / Agregar una herramienta
+
+Step-by-step checklist (code, share image, version, and the texts elsewhere that mention the tool count): [`docs/AGREGAR-HERRAMIENTA.md`](docs/AGREGAR-HERRAMIENTA.md).
