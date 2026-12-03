@@ -28,6 +28,12 @@ desde otra sesión. Si la haces en una sesión nueva, sigue esto en orden.
    Commits (`feat: ...`), tag `vX.Y.0` y `git push origin main --tags`. Cloudflare Pages
    despliega solo desde `main` (1–3 minutos).
 
+8. **Ficha de marketing** (obligatoria): copia `~/Content/herramientas/_PLANTILLA.md` a
+   `~/Content/herramientas/<id>.md`, llénala (qué hace, para quién, beneficios, demo, límites
+   honestos, ganchos EN/ES, hashtags ≤ 5) y agrégala al índice de
+   `~/Content/herramientas/README.md`. Solo cuenta lo que la herramienta hace de verdad:
+   verifícalo en el código o probándola. Es lo que se lee para hacer guiones y carruseles.
+
 ## 2. Comprobar antes de dar por buena la integración
 
 - `npm run build` sin errores y `npx astro check` / `tsc` sin errores.
@@ -47,6 +53,7 @@ El número de herramientas ("16", ahora 17) está escrito a mano aquí:
 |---|---|
 | `~/code/ross_portfolio/src/data/profile.ts` (proyecto `tools`) | descripción ES/EN y las viñetas "N herramientas" |
 | `~/code/ross_portfolio/src/content/blog/herramientas-que-no-suben-tus-archivos.md` y `en/tools-that-dont-upload-your-files.md` | título y primer párrafo; mencionar la nueva en la lista |
+| `~/Content/herramientas/README.md` | el título «Índice (N herramientas)» y la fila de la nueva |
 | `~/Content/ideas.md`, sección "Plan listo: tools.rossmel.com" | el número y, si aplica, una idea de post para la herramienta |
 | `~/code/claude-memoria/memory/tools-rossmel-com-plan.md` y la línea de `MEMORY.md` | versión, número y qué se agregó |
 
