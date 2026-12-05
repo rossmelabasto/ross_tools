@@ -59,10 +59,10 @@ export const tools: Tool[] = [
   {
     id: 'office', category: 'pdf', icon: 'FileType2', accepts: ['doc', 'sheet', 'slides'],
     es: { slug: 'word-a-pdf', name: 'Word, Excel y PowerPoint a PDF', title: 'Convertir Word, Excel y PowerPoint a PDF gratis (DOCX, XLSX, PPTX)',
-      description: 'Convierte documentos de Word, Excel, PowerPoint y LibreOffice a PDF con el mismo diseño, gratis y sin registro.',
+      description: 'Convierte Word, Excel, PowerPoint y LibreOffice a PDF con el mismo diseño, gratis, sin registro y directo en tu navegador: el documento no sale de tu equipo.',
       keywords: ['word', 'docx', 'doc', 'excel', 'xlsx', 'powerpoint', 'pptx', 'odt', 'libreoffice', 'pdf', 'convertir', 'documento'] },
     en: { slug: 'word-to-pdf', name: 'Word, Excel and PowerPoint to PDF', title: 'Convert Word, Excel and PowerPoint to PDF for free (DOCX, XLSX, PPTX)',
-      description: 'Convert Word, Excel, PowerPoint and LibreOffice documents to PDF with the same layout, free and without sign-up.',
+      description: 'Convert Word, Excel, PowerPoint and LibreOffice documents to PDF with the same layout, free, no sign-up, right in your browser: the document never leaves your device.',
       keywords: ['word', 'docx', 'doc', 'excel', 'xlsx', 'powerpoint', 'pptx', 'odt', 'libreoffice', 'pdf', 'convert', 'document'] },
   },
   {

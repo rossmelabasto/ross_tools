@@ -13,17 +13,30 @@ const T = {
     noSteps: 'Agrega al menos un paso.', broken: 'Este paso no puede recibir lo que sale del anterior.', copyOf: 'Copia de', untitled: 'Flujo sin nombre', confirmDel: '¿Borrar este flujo?',
     working: 'Paso {i} de {n}: {op}…', done: 'Listo: {n} archivo(s).', badKind: 'No sirve para ese tipo de archivo', imported: 'Importados: {n}.', importBad: 'Ese archivo no tiene flujos válidos.',
     up: 'Subir', down: 'Bajar', remove: 'Quitar paso', info: 'Un flujo es una lista de pasos: la salida de cada uno es la entrada del siguiente. Se guarda solo en este navegador; usa «Copia de seguridad» para llevarlo a otro.',
-    edit: 'Editar', step: 'Paso' },
+    edit: 'Editar', step: 'Paso',
+    whatH: '¿Qué es un flujo?', what: 'Es una receta de varios pasos que aplicas de una vez a tus archivos, sin abrir una herramienta por una. No es una pestaña aparte: es esta misma página, y todo ocurre en tu navegador. Ejemplo: convertir 50 fotos del iPhone a JPG liviano, sin GPS y en un ZIP.',
+    s1: 'Empieza con un ejemplo de la izquierda o crea uno nuevo.', s2: 'Agrega pasos y ajusta sus opciones: la salida de uno entra al siguiente.', s3: 'Elige tus archivos, pulsa Ejecutar y descarga. Guárdalo para repetirlo.' },
   en: { mine: 'My flows', none: 'You have no saved flows yet.', examples: 'Examples to start with', use: 'Use', newFlow: 'New flow', import: 'Import', backup: 'Backup',
     name: 'Flow name', steps: 'Steps', addStep: 'Add step', add: 'Add', save: 'Save', saved: 'Saved.', dup: 'Duplicate', del: 'Delete', exportOne: 'Export',
     run: 'Run', files: 'Files for this flow', empty: 'Choose or drop files', hint: 'Processed in your browser, never uploaded', results: 'Result', zipAll: 'Download all (ZIP)',
     noSteps: 'Add at least one step.', broken: 'This step cannot take what the previous one produces.', copyOf: 'Copy of', untitled: 'Untitled flow', confirmDel: 'Delete this flow?',
     working: 'Step {i} of {n}: {op}…', done: 'Done: {n} file(s).', badKind: 'Does not work with that kind of file', imported: 'Imported: {n}.', importBad: 'That file has no valid flows.',
     up: 'Move up', down: 'Move down', remove: 'Remove step', info: 'A flow is a list of steps: the output of each one is the input of the next. It is saved only in this browser; use “Backup” to take it to another one.',
-    edit: 'Edit', step: 'Step' },
+    edit: 'Edit', step: 'Step',
+    whatH: 'What is a flow?', what: 'A recipe of several steps you apply to your files in one go, instead of opening one tool after another. It is not a separate tab: it is this same page, and everything happens in your browser. Example: turn 50 iPhone photos into light JPGs, without GPS, in a ZIP.',
+    s1: 'Start from an example on the left or create a new one.', s2: 'Add steps and tweak their options: the output of one feeds the next.', s3: 'Pick your files, press Run and download. Save it to repeat it.' },
 }[lang];
 ---
-<p class="max-w-2xl text-sm text-muted">{T.info}</p>
+<section class="card max-w-3xl space-y-3" aria-labelledby="what-h">
+  <h2 id="what-h" class="flex items-center gap-2 font-display text-lg font-semibold"><Icon name="Lightbulb" size={18} class="text-accent-text" />{T.whatH}</h2>
+  <p class="text-sm text-muted">{T.what}</p>
+  <ol class="grid gap-2 text-sm sm:grid-cols-3">
+    <li class="rounded-lg bg-bg-2 p-3"><span class="mr-1 font-bold text-accent-text">1</span>{T.s1}</li>
+    <li class="rounded-lg bg-bg-2 p-3"><span class="mr-1 font-bold text-accent-text">2</span>{T.s2}</li>
+    <li class="rounded-lg bg-bg-2 p-3"><span class="mr-1 font-bold text-accent-text">3</span>{T.s3}</li>
+  </ol>
+  <p class="text-xs text-muted">{T.info}</p>
+</section>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-[18rem_1fr]">
   <aside class="space-y-5">

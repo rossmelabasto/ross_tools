@@ -33,9 +33,10 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
       <span class="text-sm text-accent-text underline">{D.choose}</span>
       <input id="drop-input" type="file" multiple class="absolute inset-0 size-full cursor-pointer opacity-0" />
     </label>
-    <div id="drop-result" class="mt-3 hidden" aria-live="polite">
-      <p id="drop-detected" class="text-sm text-muted"></p>
-      <ul id="drop-tools" class="mt-2 grid gap-2 sm:grid-cols-2"></ul>
+    <div id="drop-result" class="mt-4 hidden" aria-live="polite">
+      <div id="drop-chips" class="flex flex-wrap gap-2"></div>
+      <p id="drop-detected" class="mt-3 font-display text-lg font-semibold"></p>
+      <ul id="drop-tools" class="mt-3 grid gap-3 sm:grid-cols-2"></ul>
     </div>
   </section>
 
@@ -66,6 +67,13 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
   <SuggestCta lang={lang} />
 </Base>
 
+<style is:global>
+  @keyframes chip-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+  .chip-in { opacity: 0; animation: chip-in .35s ease-out forwards; }
+  #drop-zone.has-file { border-style: solid; border-color: var(--color-accent, #afff00); padding-block: 1.25rem; }
+  #drop-zone.dragover { transform: scale(1.01); }
+  @media (prefers-reduced-motion: reduce) { .chip-in { animation: none; opacity: 1; } #drop-zone.dragover { transform: none; } }
+</style>
 <script>
   import { detectKind } from '../lib/kinds';
   import { putInbox } from '../lib/inbox';
@@ -79,22 +87,39 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
   const L = JSON.parse(box.dataset.labels!) as Record<string, any>;
   const zone = document.getElementById('drop-zone')!;
   const dropInput = document.getElementById('drop-input') as HTMLInputElement;
+  const fmt = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
   async function handle(files: File[]) {
     if (!files.length) return;
-    const kinds = [...new Set(await Promise.all(files.map(detectKind)))];
+    const kindOf = await Promise.all(files.map(detectKind));
+    const kinds = [...new Set(kindOf)];
     const matches = catalog.filter((c) => kinds.every((k) => c.accepts.includes(k)));
-    const names = files.length === 1 ? files[0].name : `${files.length} ${lang() === 'en' ? 'files' : 'archivos'}`;
-    document.getElementById('drop-detected')!.textContent = `${L.detected}: ${names} (${kinds.map((k) => L.kinds[k]).join(', ')}). ${matches.length ? L.suggest : L.none}`;
+    // 1) La zona confirma el archivo con "fichas" (nombre, tipo y peso) que entran con animación
+    const chips = document.getElementById('drop-chips')!; chips.replaceChildren();
+    files.slice(0, 8).forEach((f, i) => {
+      const c = document.createElement('span');
+      c.className = 'chip-in inline-flex max-w-full items-center gap-2 rounded-full border border-accent bg-accent/10 px-3 py-1.5 text-sm';
+      c.style.animationDelay = `${i * 60}ms`;
+      c.innerHTML = '<span class="text-accent-text">✓</span><span class="truncate font-medium"></span><span class="shrink-0 rounded-full bg-bg-3 px-2 text-xs text-muted"></span>';
+      (c.children[1] as HTMLElement).textContent = f.name;
+      (c.children[2] as HTMLElement).textContent = `${L.kinds[kindOf[i]]} · ${fmt(f.size)}`;
+      chips.append(c);
+    });
+    if (files.length > 8) { const m = document.createElement('span'); m.className = 'text-sm text-muted self-center'; m.textContent = `+${files.length - 8}`; chips.append(m); }
+    zone.classList.add('has-file');
+    // 2) Título claro + tarjetas de acción; la mejor opción (la primera) va marcada
+    document.getElementById('drop-detected')!.textContent = matches.length ? L.suggest : L.none;
     const ul = document.getElementById('drop-tools')!; ul.replaceChildren();
-    for (const m of matches) {
+    matches.forEach((m, i) => {
       const li = document.createElement('li'), b = document.createElement('button');
-      b.type = 'button'; b.className = 'card block w-full text-left transition hover:border-accent';
-      b.innerHTML = '<span class="block font-semibold"></span><span class="mt-1 block text-sm text-muted"></span>';
-      b.children[0].textContent = m.name; b.children[1].textContent = m.desc;
-      b.addEventListener('click', async () => { await putInbox(files); location.href = m.url; });
+      b.type = 'button'; b.className = 'card chip-in group relative block h-full w-full text-left transition hover:-translate-y-0.5 hover:border-accent';
+      b.style.animationDelay = `${150 + i * 70}ms`;
+      b.innerHTML = '<span class="flex items-center justify-between gap-2"><span class="font-semibold"></span><span class="text-accent-text transition group-hover:translate-x-1" aria-hidden="true">→</span></span><span class="mt-1 block text-sm text-muted"></span>';
+      (b.firstElementChild!.children[0] as HTMLElement).textContent = m.name; b.children[1].textContent = m.desc;
+      b.addEventListener('click', async () => { b.classList.add('opacity-60'); await putInbox(files); location.href = m.url; });
       li.append(b); ul.append(li);
-    }
+    });
     document.getElementById('drop-result')!.classList.remove('hidden');
+    document.getElementById('drop-result')!.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   const lang = () => document.documentElement.lang;
   dropInput.addEventListener('change', () => { handle([...(dropInput.files ?? [])]); dropInput.value = ''; });

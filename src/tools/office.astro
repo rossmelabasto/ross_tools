@@ -7,12 +7,12 @@ const { lang } = Astro.props;
 const T = {
   es: { file: 'Documento', empty: 'Elegir o soltar un documento', hint: 'Word, Excel, PowerPoint, LibreOffice o RTF · máx. 20 MB',
     convert: 'Convertir a PDF', checking: 'Comprobando el servidor…', online: 'Servidor de conversión disponible', offline: 'El servidor de conversión está apagado ahora. Prueba más tarde.',
-    notice: 'Esta herramienta es la excepción del sitio: tu archivo SÍ se envía a mi servidor para que LibreOffice lo convierta. No se guarda: el PDF vuelve en la misma respuesta y los temporales se borran al instante. No subas documentos confidenciales si prefieres no hacerlo.',
-    why: 'Por qué no en tu navegador', whyText: 'Para que el PDF salga igual que en Word (saltos de página, encabezados, tablas) hace falta un motor de oficina completo, que pesa demasiado para una página web.' },
-  en: { file: 'Document', empty: 'Choose or drop a document', hint: 'Word, Excel, PowerPoint, LibreOffice or RTF · max. 20 MB',
+    notice: 'Tu navegador no puede convertir en local (pasa en Safari), así que tu archivo SÍ se envía a mi servidor para que LibreOffice lo convierta. No se guarda: el PDF vuelve en la misma respuesta y los temporales se borran al instante. Para que no salga de tu equipo, usa Chrome, Edge o Firefox.',
+    why: 'Cómo funciona', whyText: 'En Chrome, Edge y Firefox, LibreOffice corre dentro de tu navegador (WebAssembly): el documento no sale de tu equipo. La primera vez baja el motor (unos 35 MB, queda en caché) y tarda unos 20 segundos; después convierte en menos de un segundo.' },
+  en: { file: 'Document', empty: 'Choose or drop a document', hint: 'Word, Excel, PowerPoint, LibreOffice or RTF',
     convert: 'Convert to PDF', checking: 'Checking the server…', online: 'Conversion server available', offline: 'The conversion server is off right now. Please try later.',
-    notice: 'This tool is the exception on this site: your file IS sent to my server so LibreOffice can convert it. Nothing is stored: the PDF comes back in the same response and temporary files are deleted right away. Do not upload confidential documents if you would rather not.',
-    why: 'Why not in your browser', whyText: 'To get a PDF that looks exactly like Word (page breaks, headers, tables) you need a full office engine, which is far too heavy for a web page.' },
+    notice: 'Your browser cannot convert locally (this happens in Safari), so your file IS sent to my server for LibreOffice to convert it. Nothing is stored: the PDF comes back in the same response and temporary files are deleted right away. To keep it on your device, use Chrome, Edge or Firefox.',
+    why: 'How it works', whyText: 'In Chrome, Edge and Firefox, LibreOffice runs inside your browser (WebAssembly): the document never leaves your device. The first time it downloads the engine (about 35 MB, cached) and takes about 20 seconds; after that it converts in under a second.' },
 }[lang];
 const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7UIrAhav'; // widget "tools.rossmel.com"
 ---

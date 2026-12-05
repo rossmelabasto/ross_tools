@@ -42,7 +42,7 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_US'} />
-    <meta property="og:site_name" content="tools.rossmel.com" />
+    <meta property="og:site_name" content="Rossmel's Tools" />
     <meta property="og:image" content={abs(ogImage)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -74,7 +74,7 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
         <a href={`${prefix(lang)}/`} class="flex min-w-0 items-center gap-2 font-display text-lg font-bold">
           <img src="/favicon.svg" alt="" width="24" height="24" />
-          <span class="truncate">tools<span class="text-accent-text">.</span>rossmel</span>
+          <span class="truncate">Rossmel's <span class="text-accent-text">Tools</span></span>
         </a>
         <div class="flex shrink-0 gap-2">
           <a href={altPath} hreflang={other} lang={other} class="btn" aria-label={t.switchLabel}>
