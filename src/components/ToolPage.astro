@@ -19,8 +19,9 @@ import pdfChapters from '../tools/pdf-chapters.astro';
 import imagesToPdf from '../tools/images-to-pdf.astro';
 import pdfToImages from '../tools/pdf-to-images.astro';
 import office from '../tools/office.astro';
+import flows from '../tools/flows.astro';
 
-const components = { qr, images, editor, 'pdf-merge': pdfMerge, 'pdf-organize': pdfOrganize, 'pdf-chapters': pdfChapters, 'images-to-pdf': imagesToPdf, 'pdf-to-images': pdfToImages, office, sign, counter, convert, diff, json, base64, url, hash };
+const components = { qr, images, editor, 'pdf-merge': pdfMerge, 'pdf-organize': pdfOrganize, 'pdf-chapters': pdfChapters, 'images-to-pdf': imagesToPdf, 'pdf-to-images': pdfToImages, office, sign, counter, convert, diff, json, base64, url, hash, flows };
 interface Props { id: keyof typeof components | string; lang: Lang }
 const { id, lang } = Astro.props;
 const Component = components[id as keyof typeof components];

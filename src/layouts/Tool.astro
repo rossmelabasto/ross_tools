@@ -37,6 +37,7 @@ const jsonLd = {
     <span class="min-w-0">{L.name}</span>
   </h1>
   <p class="mt-2 max-w-2xl text-muted">{L.description}</p>
+  <button id="pin" type="button" class="btn mt-3 py-1" data-id={id} data-on={t.unpin} data-off={t.pin} aria-pressed="false"><Icon name="Pin" size={16} /> <span>{t.pin}</span></button>
 
   <section class="mt-6"><slot /></section>
 
@@ -50,3 +51,10 @@ const jsonLd = {
     <SuggestCta lang={lang} />
   </section>
 </Base>
+<script>
+  import { getPins, togglePin, addRecent } from '../lib/prefs';
+  const b = document.getElementById('pin') as HTMLButtonElement, id = b.dataset.id!;
+  const paint = () => { const on = getPins().includes(id); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('border-accent', on); b.querySelector('span')!.textContent = on ? b.dataset.on! : b.dataset.off!; };
+  b.addEventListener('click', () => { togglePin(id); paint(); });
+  paint(); addRecent(id);
+</script>

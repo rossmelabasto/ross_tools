@@ -6,7 +6,7 @@ desde otra sesión. Si la haces en una sesión nueva, sigue esto en orden.
 
 ## 1. En este repo (`~/code/ross_tools`)
 
-1. **Catálogo** `src/data/tools.ts`: agrega un objeto con `id`, `category` (`qr|image|pdf|text|dev`),
+1. **Catálogo** `src/data/tools.ts`: agrega un objeto con `id`, `category` (`qr|image|pdf|text|dev|flow`), `accepts` (tipos de archivo que abre: `image|pdf|doc|sheet|slides|text|zip|other`; la zona de soltar de la portada lo usa para sugerirla),
    `icon` (nombre de un ícono de Lucide, p. ej. `BookOpen`) y los bloques `es` y `en`
    (`slug`, `name`, `title`, `description`, `keywords`). El orden en el archivo es el orden en
    la portada. Las rutas, el sitemap, el `hreflang`, las tarjetas, las herramientas
@@ -33,6 +33,10 @@ desde otra sesión. Si la haces en una sesión nueva, sigue esto en orden.
    honestos, ganchos EN/ES, hashtags ≤ 5) y agrégala al índice de
    `~/Content/herramientas/README.md`. Solo cuenta lo que la herramienta hace de verdad:
    verifícalo en el código o probándola. Es lo que se lee para hacer guiones y carruseles.
+
+9. **Flujos** (si la herramienta procesa archivos): agrega una operación "sin pantalla" a
+   `src/lib/flow/ops.ts` (`accepts`, `produces`, `mode`, `params`, `run`). Aparece sola en el
+   editor de Flujos. Pendiente: que las pantallas existentes llamen a esas mismas funciones.
 
 ## 2. Comprobar antes de dar por buena la integración
 

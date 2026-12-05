@@ -1,0 +1,251 @@
+---
+// Flujos: una receta de varios pasos (convertir → achicar → ZIP…) que se guarda en el navegador y se ejecuta sobre
+// archivos que sueltas. La lógica está en src/lib/flow/ (ops, engine, store, presets); aquí solo hay interfaz.
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { mine: 'Mis flujos', none: 'Todavía no tienes flujos guardados.', examples: 'Ejemplos para empezar', use: 'Usar', newFlow: 'Nuevo flujo', import: 'Importar', backup: 'Copia de seguridad',
+    name: 'Nombre del flujo', steps: 'Pasos', addStep: 'Agregar paso', add: 'Agregar', save: 'Guardar', saved: 'Guardado.', dup: 'Duplicar', del: 'Borrar', exportOne: 'Exportar',
+    run: 'Ejecutar', files: 'Archivos para este flujo', empty: 'Elegir o soltar archivos', hint: 'Se procesan en tu navegador, no se suben', results: 'Resultado', zipAll: 'Descargar todo (ZIP)',
+    noSteps: 'Agrega al menos un paso.', broken: 'Este paso no puede recibir lo que sale del anterior.', copyOf: 'Copia de', untitled: 'Flujo sin nombre', confirmDel: '¿Borrar este flujo?',
+    working: 'Paso {i} de {n}: {op}…', done: 'Listo: {n} archivo(s).', badKind: 'No sirve para ese tipo de archivo', imported: 'Importados: {n}.', importBad: 'Ese archivo no tiene flujos válidos.',
+    up: 'Subir', down: 'Bajar', remove: 'Quitar paso', info: 'Un flujo es una lista de pasos: la salida de cada uno es la entrada del siguiente. Se guarda solo en este navegador; usa «Copia de seguridad» para llevarlo a otro.',
+    edit: 'Editar', step: 'Paso' },
+  en: { mine: 'My flows', none: 'You have no saved flows yet.', examples: 'Examples to start with', use: 'Use', newFlow: 'New flow', import: 'Import', backup: 'Backup',
+    name: 'Flow name', steps: 'Steps', addStep: 'Add step', add: 'Add', save: 'Save', saved: 'Saved.', dup: 'Duplicate', del: 'Delete', exportOne: 'Export',
+    run: 'Run', files: 'Files for this flow', empty: 'Choose or drop files', hint: 'Processed in your browser, never uploaded', results: 'Result', zipAll: 'Download all (ZIP)',
+    noSteps: 'Add at least one step.', broken: 'This step cannot take what the previous one produces.', copyOf: 'Copy of', untitled: 'Untitled flow', confirmDel: 'Delete this flow?',
+    working: 'Step {i} of {n}: {op}…', done: 'Done: {n} file(s).', badKind: 'Does not work with that kind of file', imported: 'Imported: {n}.', importBad: 'That file has no valid flows.',
+    up: 'Move up', down: 'Move down', remove: 'Remove step', info: 'A flow is a list of steps: the output of each one is the input of the next. It is saved only in this browser; use “Backup” to take it to another one.',
+    edit: 'Edit', step: 'Step' },
+}[lang];
+---
+<p class="max-w-2xl text-sm text-muted">{T.info}</p>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-[18rem_1fr]">
+  <aside class="space-y-5">
+    <section aria-labelledby="mine-h">
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <h2 id="mine-h" class="font-display text-lg font-semibold">{T.mine}</h2>
+        <button id="new" type="button" class="btn py-1"><Icon name="Plus" size={16} /> {T.newFlow}</button>
+      </div>
+      <ul id="list" class="space-y-2"></ul>
+      <p id="none" class="text-sm text-muted">{T.none}</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <label class="btn cursor-pointer py-1"><Icon name="Upload" size={16} /> {T.import}<input id="import" type="file" accept="application/json,.json" class="sr-only" /></label>
+        <button id="export-all" type="button" class="btn py-1"><Icon name="Download" size={16} /> {T.backup}</button>
+      </div>
+    </section>
+    <section aria-labelledby="ex-h">
+      <h2 id="ex-h" class="mb-2 font-display text-lg font-semibold">{T.examples}</h2>
+      <ul id="presets" class="space-y-2"></ul>
+    </section>
+  </aside>
+
+  <div class="min-w-0 space-y-6">
+    <section id="editor" class="card hidden space-y-4" aria-labelledby="editor-h">
+      <h2 id="editor-h" class="sr-only">{T.edit}</h2>
+      <div><label class="label" for="name">{T.name}</label><input id="name" type="text" maxlength="80" class="field" autocomplete="off" /></div>
+      <div>
+        <span class="label">{T.steps}</span>
+        <ol id="steps" class="space-y-3"></ol>
+        <p id="chain-error" class="mt-2 hidden text-sm text-danger" role="alert"></p>
+      </div>
+      <div class="flex flex-wrap items-end gap-2">
+        <div class="min-w-0 flex-1 basis-56"><label class="label" for="add-op">{T.addStep}</label><div class="select-wrap"><select id="add-op" class="field"></select></div></div>
+        <button id="add" type="button" class="btn"><Icon name="Plus" size={16} /> {T.add}</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <button id="save" type="button" class="btn-primary"><Icon name="Save" size={16} /> {T.save}</button>
+        <button id="dup" type="button" class="btn"><Icon name="Copy" size={16} /> {T.dup}</button>
+        <button id="export-one" type="button" class="btn"><Icon name="Download" size={16} /> {T.exportOne}</button>
+        <button id="del" type="button" class="btn text-danger"><Icon name="Trash2" size={16} /> {T.del}</button>
+        <span id="save-status" class="text-sm text-muted" role="status"></span>
+      </div>
+    </section>
+
+    <section id="run-box" class="card hidden space-y-3" aria-labelledby="run-h">
+      <h2 id="run-h" class="font-display text-lg font-semibold">{T.run}</h2>
+      <FileField id="file" label={T.files} empty={T.empty} hint={T.hint} multiple many={lang === 'en' ? '{n} files' : '{n} archivos'} />
+      <button id="run" type="button" class="btn-primary" disabled><Icon name="Play" size={16} /> <span>{T.run}</span></button>
+      <p id="progress" class="text-sm" role="status"></p>
+      <div id="results" class="hidden space-y-2">
+        <h3 class="font-display text-base font-semibold">{T.results}</h3>
+        <ul id="result-list" class="space-y-2"></ul>
+        <button id="zip-all" type="button" class="btn hidden"><Icon name="Download" size={16} /> {T.zipAll}</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  import { ops, opById, type Item } from '../lib/flow/ops';
+  import { newStep, firstBrokenStep, runFlow, type FlowDef } from '../lib/flow/engine';
+  import { listFlows, saveFlow, deleteFlow, duplicateFlow, parseFlows } from '../lib/flow/store';
+  import { presets } from '../lib/flow/presets';
+  import { detectKind } from '../lib/kinds';
+  import { downloadBlob, zipBlob } from '../lib/files';
+  import { formatBytes } from '../lib/image-client';
+  import { exportPrefs, importPrefs } from '../lib/prefs';
+
+  const lang = document.documentElement.lang === 'en' ? 'en' : 'es';
+  const T = {
+    es: { none: 'Todavía no tienes flujos guardados.', use: 'Usar', saved: 'Guardado.', copyOf: 'Copia de', untitled: 'Flujo sin nombre', confirmDel: '¿Borrar este flujo?', working: 'Paso {i} de {n}: {op}…', done: 'Listo: {n} archivo(s).', imported: 'Importados: {n}.', importBad: 'Ese archivo no tiene flujos válidos.', noSteps: 'Agrega al menos un paso.', broken: 'Este paso no puede recibir lo que sale del anterior.', up: 'Subir', down: 'Bajar', remove: 'Quitar paso', step: 'Paso', badKind: 'No sirve para ese tipo de archivo', edit: 'Editar' },
+    en: { none: 'You have no saved flows yet.', use: 'Use', saved: 'Saved.', copyOf: 'Copy of', untitled: 'Untitled flow', confirmDel: 'Delete this flow?', working: 'Step {i} of {n}: {op}…', done: 'Done: {n} file(s).', imported: 'Imported: {n}.', importBad: 'That file has no valid flows.', noSteps: 'Add at least one step.', broken: 'This step cannot take what the previous one produces.', up: 'Move up', down: 'Move down', remove: 'Remove step', step: 'Step', badKind: 'Does not work with that kind of file', edit: 'Edit' },
+  }[lang];
+  const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const icon = (d: string) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON = { up: icon('<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>'), down: icon('<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>'), x: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>') };
+
+  let flows: FlowDef[] = [];
+  let cur: FlowDef | null = null; // el flujo que se edita (copia de trabajo)
+  let results: Item[] = [];
+
+  async function refresh() {
+    flows = await listFlows();
+    const ul = $('list'); ul.replaceChildren();
+    $('none').hidden = flows.length > 0;
+    for (const f of flows) {
+      const li = el('li'), b = el('button', 'btn w-full justify-start text-left', f.name);
+      b.type = 'button'; b.addEventListener('click', () => open(structuredClone(f)));
+      if (cur?.id === f.id) b.classList.add('border-accent');
+      li.append(b); ul.append(li);
+    }
+  }
+  function renderPresets() {
+    const ul = $('presets');
+    for (const p of presets) {
+      const li = el('li', 'card space-y-1 p-3'), h = el('p', 'text-sm font-semibold', p.name[lang]), d = el('p', 'text-xs text-muted', p.description[lang]);
+      const b = el('button', 'btn py-1', T.use); b.type = 'button';
+      b.addEventListener('click', () => open({ id: crypto.randomUUID(), name: p.name[lang], steps: p.steps(), updated: Date.now(), v: 1 }, true));
+      li.append(h, d, b); ul.append(li);
+    }
+  }
+
+  function open(f: FlowDef, isNew = false) {
+    cur = f; results = [];
+    $('editor').classList.remove('hidden'); $('run-box').classList.remove('hidden');
+    $<HTMLInputElement>('name').value = f.name;
+    $('save-status').textContent = isNew ? '' : '';
+    $('results').classList.add('hidden'); $('progress').textContent = '';
+    renderSteps(); refresh(); updateRunButton();
+    $('editor').scrollIntoView({ block: 'nearest' });
+  }
+
+  function paramControl(step: FlowDef['steps'][number], def: NonNullable<ReturnType<typeof opById>>['params'][number]) {
+    const wrap = el('div'), id = `p-${step.id}-${def.key}`, lab = el('label', 'label', def.label[lang]); lab.htmlFor = id;
+    let control: HTMLInputElement | HTMLSelectElement;
+    const val = step.params[def.key] ?? def.default;
+    if (def.type === 'select') {
+      const box = el('div', 'select-wrap'); const s = el('select', 'field');
+      for (const o of def.options ?? []) { const op = el('option', '', o.label[lang]); op.value = o.value; s.append(op); }
+      s.value = String(val); control = s; box.append(s); wrap.append(lab, box);
+    } else {
+      const i = el('input', 'field'); i.type = def.type === 'number' ? 'number' : 'text'; i.value = String(val);
+      if (def.type === 'number') { i.inputMode = 'numeric'; if (def.min !== undefined) i.min = String(def.min); if (def.max !== undefined) i.max = String(def.max); }
+      if (def.placeholder) i.placeholder = def.placeholder[lang];
+      control = i; wrap.append(lab, i);
+    }
+    control.id = id;
+    control.addEventListener('input', () => { step.params[def.key] = def.type === 'number' ? Number(control.value) : control.value; });
+    return wrap;
+  }
+
+  function renderSteps() {
+    if (!cur) return;
+    const ol = $('steps'); ol.replaceChildren();
+    const broken = firstBrokenStep(cur.steps);
+    cur.steps.forEach((step, i) => {
+      const op = opById(step.op)!;
+      const li = el('li', `rounded-lg border bg-bg-2 p-3 ${i === broken ? 'border-danger' : 'border-line'}`);
+      const head = el('div', 'mb-2 flex items-center gap-2');
+      head.append(el('span', 'grid size-6 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-ink', String(i + 1)));
+      const title = el('div', 'min-w-0 flex-1'); title.append(el('p', 'truncate text-sm font-semibold', op.label[lang]), el('p', 'text-xs text-muted', op.description[lang]));
+      head.append(title);
+      const mk = (label: string, svg: string, fn: () => void, disabled = false) => { const b = el('button', 'btn px-2 py-1'); b.type = 'button'; b.ariaLabel = label; b.title = label; b.innerHTML = svg; b.disabled = disabled; b.addEventListener('click', fn); return b; };
+      head.append(mk(T.up, ICON.up, () => { [cur!.steps[i - 1], cur!.steps[i]] = [cur!.steps[i], cur!.steps[i - 1]]; renderSteps(); }, i === 0),
+        mk(T.down, ICON.down, () => { [cur!.steps[i + 1], cur!.steps[i]] = [cur!.steps[i], cur!.steps[i + 1]]; renderSteps(); }, i === cur!.steps.length - 1),
+        mk(T.remove, ICON.x, () => { cur!.steps.splice(i, 1); renderSteps(); updateRunButton(); }));
+      li.append(head);
+      if (op.params.length) { const grid = el('div', 'grid gap-3 sm:grid-cols-2'); for (const d of op.params) grid.append(paramControl(step, d)); li.append(grid); }
+      ol.append(li);
+    });
+    const err = $('chain-error'); err.classList.toggle('hidden', broken < 0);
+    if (broken >= 0) err.textContent = `${T.step} ${broken + 1}: ${T.broken}`;
+    // El selector de "Agregar paso" solo ofrece lo que encaja con lo que produce el último paso
+    const last = cur.steps.length ? opById(cur.steps[cur.steps.length - 1].op)!.produces : null;
+    const sel = $<HTMLSelectElement>('add-op'); sel.replaceChildren();
+    for (const o of ops) { if (last && o.accepts !== 'any' && !o.accepts.includes(last)) continue; const opt = el('option', '', o.label[lang]); opt.value = o.id; sel.append(opt); }
+    updateRunButton();
+  }
+
+  function updateRunButton() { $<HTMLButtonElement>('run').disabled = !cur || !cur.steps.length || firstBrokenStep(cur.steps) >= 0 || !($<HTMLInputElement>('file').files?.length); }
+  $<HTMLInputElement>('file').addEventListener('change', updateRunButton);
+
+  $('add').addEventListener('click', () => { if (!cur) return; cur.steps.push(newStep($<HTMLSelectElement>('add-op').value)); renderSteps(); });
+  $('new').addEventListener('click', () => open({ id: crypto.randomUUID(), name: T.untitled, steps: [], updated: Date.now(), v: 1 }, true));
+  $<HTMLInputElement>('name').addEventListener('input', () => { if (cur) cur.name = $<HTMLInputElement>('name').value; });
+
+  async function save() {
+    if (!cur) return;
+    if (!cur.steps.length) { $('save-status').textContent = T.noSteps; return; }
+    cur.name = cur.name.trim() || T.untitled;
+    cur = await saveFlow(cur);
+    $('save-status').textContent = T.saved; await refresh();
+  }
+  $('save').addEventListener('click', save);
+  $('dup').addEventListener('click', async () => { if (!cur) return; await save(); if (!cur.steps.length) return; open(await duplicateFlow(cur, `${T.copyOf} ${cur.name}`)); });
+  $('del').addEventListener('click', async () => { if (!cur || !confirm(T.confirmDel)) return; await deleteFlow(cur.id); cur = null; $('editor').classList.add('hidden'); $('run-box').classList.add('hidden'); await refresh(); });
+
+  const dl = (data: unknown, name: string) => downloadBlob(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), name);
+  $('export-one').addEventListener('click', () => { if (cur) dl({ app: 'tools.rossmel', flows: [cur] }, `${cur.name.replace(/[^\w-]+/g, '-')}.flow.json`); });
+  $('export-all').addEventListener('click', () => dl({ app: 'tools.rossmel', flows, prefs: exportPrefs() }, 'tools-rossmel-backup.json'));
+  $<HTMLInputElement>('import').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement, file = input.files?.[0]; input.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const found = parseFlows(data.flows ?? data);
+      if (!found.length) throw new Error('empty');
+      for (const f of found) await saveFlow(f);
+      if (data.prefs) importPrefs(data.prefs);
+      await refresh(); $('save-status').textContent = T.imported.replace('{n}', String(found.length));
+      $('editor').classList.add('hidden'); $('run-box').classList.add('hidden');
+      alert(T.imported.replace('{n}', String(found.length)));
+    } catch { alert(T.importBad); }
+  });
+
+  // Ejecutar
+  $('run').addEventListener('click', async () => {
+    if (!cur) return;
+    const btn = $<HTMLButtonElement>('run'), progress = $('progress'), files = [...($<HTMLInputElement>('file').files ?? [])];
+    btn.disabled = true; progress.className = 'text-sm'; $('results').classList.add('hidden');
+    try {
+      results = await runFlow(cur.steps, files, (i, phase) => {
+        if (phase === 'start') progress.textContent = T.working.replace('{i}', String(i + 1)).replace('{n}', String(cur!.steps.length)).replace('{op}', opById(cur!.steps[i].op)!.label[lang]);
+      });
+      progress.textContent = T.done.replace('{n}', String(results.length));
+      const ul = $('result-list'); ul.replaceChildren();
+      for (const r of results) {
+        const li = el('li', 'flex items-center justify-between gap-3 rounded-lg border border-line bg-bg-2 px-3 py-2'), name = el('span', 'min-w-0 truncate text-sm', `${r.name} · ${formatBytes(r.blob.size)}`);
+        const b = el('button', 'btn px-2 py-1'); b.type = 'button'; b.innerHTML = icon('<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>'); b.ariaLabel = r.name;
+        b.addEventListener('click', () => downloadBlob(r.blob, r.name)); li.append(name, b); ul.append(li);
+      }
+      $('zip-all').classList.toggle('hidden', results.length < 2); $('results').classList.remove('hidden');
+    } catch (e) {
+      const m = String((e as Error).message);
+      progress.className = 'text-sm text-danger';
+      progress.textContent = m.startsWith('kind:') ? `${m.slice(5)}: ${T.badKind}` : m;
+    } finally { updateRunButton(); }
+  });
+  $('zip-all').addEventListener('click', async () => {
+    downloadBlob(await zipBlob(await Promise.all(results.map(async (r) => ({ name: r.name, data: new Uint8Array(await r.blob.arrayBuffer()) })))), 'resultado.zip');
+  });
+
+  renderPresets(); refresh();
+  void detectKind; // (reservado: mostrar el tipo detectado de los archivos elegidos)
+</script>

@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { tools, categories, type Category } from '../data/tools';
+import { tools, categories, toolUrl, type Category } from '../data/tools';
 import ToolCard from './ToolCard.astro';
 import Icon from './ui/Icon.astro';
 import SuggestCta from './SuggestCta.astro';
@@ -9,6 +9,11 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = ui[lang];
 const order = Object.keys(categories) as Category[];
+const D = lang === 'en'
+  ? { drop: 'Drop a file here', dropSub: 'We detect what it is and suggest tools. It never leaves your device.', choose: 'or choose files', detected: 'Detected', suggest: 'Tools for this', none: 'No tool for this file type yet.', pinned: 'Pinned', recent: 'Recent', clear: 'Clear' }
+  : { drop: 'Suelta un archivo aquí', dropSub: 'Detectamos qué es y te sugerimos herramientas. No sale de tu equipo.', choose: 'o elige archivos', detected: 'Detectado', suggest: 'Herramientas para esto', none: 'Aún no hay herramienta para este tipo de archivo.', pinned: 'Fijadas', recent: 'Recientes', clear: 'Limpiar' };
+// Catálogo mínimo para el script del navegador (qué acepta cada herramienta y a dónde apunta)
+const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: toolUrl(x, lang), name: x[lang].name, desc: x[lang].description, icon: x.icon }));
 ---
 <Base lang={lang} title={t.indexTitle} description={t.indexDesc} altPath={lang === 'es' ? '/en/' : '/'}>
   <h1 class="font-display text-3xl font-bold sm:text-5xl">{t.indexH1}<span class="text-accent-text">.</span></h1>
@@ -19,6 +24,29 @@ const order = Object.keys(categories) as Category[];
     <Icon name="Search" size={18} class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
     <input id="search" type="search" class="field pl-10" placeholder={t.searchPh} autocomplete="off" />
   </label>
+
+  <section id="drop" class="mt-6" aria-label={D.drop} data-catalog={JSON.stringify(catalog)} data-labels={JSON.stringify({ ...D, kinds: Object.fromEntries(Object.entries((await import('../lib/kinds')).kindLabel).map(([k, v]) => [k, (v as Record<string, string>)[lang]])) })}>
+    <label id="drop-zone" class="relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line bg-bg-2 px-4 py-8 text-center transition hover:border-accent [&.dragover]:border-accent [&.dragover]:bg-accent/10">
+      <span class="grid size-12 place-items-center rounded-xl bg-accent text-accent-ink"><Icon name="FileUp" size={24} /></span>
+      <span class="font-display text-xl font-semibold">{D.drop}</span>
+      <span class="max-w-md text-sm text-muted">{D.dropSub}</span>
+      <span class="text-sm text-accent-text underline">{D.choose}</span>
+      <input id="drop-input" type="file" multiple class="absolute inset-0 size-full cursor-pointer opacity-0" />
+    </label>
+    <div id="drop-result" class="mt-3 hidden" aria-live="polite">
+      <p id="drop-detected" class="text-sm text-muted"></p>
+      <ul id="drop-tools" class="mt-2 grid gap-2 sm:grid-cols-2"></ul>
+    </div>
+  </section>
+
+  <section id="pins-box" class="mt-8 hidden" aria-labelledby="pins-h">
+    <h2 id="pins-h" class="mb-3 flex items-center gap-2 font-display text-xl font-semibold"><Icon name="Pin" size={20} class="text-accent-text" />{D.pinned}</h2>
+    <ul id="pins" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  </section>
+  <section id="recent-box" class="mt-8 hidden" aria-labelledby="recent-h">
+    <h2 id="recent-h" class="mb-3 flex items-center gap-2 font-display text-xl font-semibold"><Icon name="Clock" size={20} class="text-accent-text" />{D.recent}</h2>
+    <ul id="recent" class="flex flex-wrap gap-2"></ul>
+  </section>
 
   {order.map((cat) => (
     <section class="mt-8" data-cat aria-labelledby={`cat-${cat}`}>
@@ -39,6 +67,52 @@ const order = Object.keys(categories) as Category[];
 </Base>
 
 <script>
+  import { detectKind } from '../lib/kinds';
+  import { putInbox } from '../lib/inbox';
+  import { getPins, getRecent } from '../lib/prefs';
+
+  // Zona de soltar: detecta el tipo por los primeros bytes y sugiere herramientas que lo aceptan.
+  // El archivo se deja en IndexedDB (lib/inbox.ts) y la herramienta elegida lo recoge al abrirse.
+  type Entry = { id: string; accepts: string[]; url: string; name: string; desc: string; icon: string };
+  const box = document.getElementById('drop')!;
+  const catalog: Entry[] = JSON.parse(box.dataset.catalog!);
+  const L = JSON.parse(box.dataset.labels!) as Record<string, any>;
+  const zone = document.getElementById('drop-zone')!;
+  const dropInput = document.getElementById('drop-input') as HTMLInputElement;
+  async function handle(files: File[]) {
+    if (!files.length) return;
+    const kinds = [...new Set(await Promise.all(files.map(detectKind)))];
+    const matches = catalog.filter((c) => kinds.every((k) => c.accepts.includes(k)));
+    const names = files.length === 1 ? files[0].name : `${files.length} ${lang() === 'en' ? 'files' : 'archivos'}`;
+    document.getElementById('drop-detected')!.textContent = `${L.detected}: ${names} (${kinds.map((k) => L.kinds[k]).join(', ')}). ${matches.length ? L.suggest : L.none}`;
+    const ul = document.getElementById('drop-tools')!; ul.replaceChildren();
+    for (const m of matches) {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'card block w-full text-left transition hover:border-accent';
+      b.innerHTML = '<span class="block font-semibold"></span><span class="mt-1 block text-sm text-muted"></span>';
+      b.children[0].textContent = m.name; b.children[1].textContent = m.desc;
+      b.addEventListener('click', async () => { await putInbox(files); location.href = m.url; });
+      li.append(b); ul.append(li);
+    }
+    document.getElementById('drop-result')!.classList.remove('hidden');
+  }
+  const lang = () => document.documentElement.lang;
+  dropInput.addEventListener('change', () => { handle([...(dropInput.files ?? [])]); dropInput.value = ''; });
+  ['dragenter', 'dragover'].forEach((e) => zone.addEventListener(e, () => zone.classList.add('dragover')));
+  ['dragleave', 'drop'].forEach((e) => zone.addEventListener(e, () => zone.classList.remove('dragover')));
+  // Pegar (Ctrl+V) una imagen del portapapeles también cuenta como archivo soltado
+  document.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files ?? [])]; if (f.length) handle(f); });
+
+  // Fijadas y recientes (localStorage): se arman con tarjetas del catálogo
+  const byId = new Map(catalog.map((c) => [c.id, c]));
+  const pins = getPins().filter((id) => byId.has(id)), recent = getRecent().filter((id) => byId.has(id) && !pins.includes(id));
+  const pinUl = document.getElementById('pins')!;
+  for (const id of pins) { const c = byId.get(id)!, li = document.createElement('li'); li.innerHTML = '<a class="card block transition hover:border-accent"><span class="block font-semibold"></span><span class="mt-1 block text-sm text-muted"></span></a>'; const a = li.firstElementChild as HTMLAnchorElement; a.href = c.url; a.children[0].textContent = c.name; a.children[1].textContent = c.desc; pinUl.append(li); }
+  document.getElementById('pins-box')!.classList.toggle('hidden', !pins.length);
+  const recUl = document.getElementById('recent')!;
+  for (const id of recent) { const c = byId.get(id)!, li = document.createElement('li'), a = document.createElement('a'); a.href = c.url; a.textContent = c.name; a.className = 'btn py-1'; li.append(a); recUl.append(li); }
+  document.getElementById('recent-box')!.classList.toggle('hidden', !recent.length);
+
   // Filtro en vivo: compara sin tildes para que "codigo" encuentre "código"
   const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   const input = document.getElementById('search') as HTMLInputElement;

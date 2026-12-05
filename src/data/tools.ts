@@ -3,10 +3,11 @@
 // + sus dos páginas (src/pages/<slug es>.astro y src/pages/en/<slug en>.astro).
 import { prefix, type Lang } from '../i18n';
 import type * as lucide from 'lucide-static';
+import type { Kind } from '../lib/kinds';
 
 export type IconName = keyof typeof lucide;
 
-export type Category = 'qr' | 'image' | 'pdf' | 'text' | 'dev';
+export type Category = 'qr' | 'image' | 'pdf' | 'text' | 'dev' | 'flow';
 
 interface Locale {
   slug: string; // ruta (sin /en)
@@ -15,7 +16,8 @@ interface Locale {
   description: string; // meta description y texto de la tarjeta
   keywords: string[]; // para el buscador del índice
 }
-export interface Tool { id: string; category: Category; icon: IconName; es: Locale; en: Locale }
+/** accepts: tipos de archivo que la herramienta sabe abrir (la zona de soltar de la portada los usa para sugerirla) */
+export interface Tool { id: string; category: Category; icon: IconName; accepts?: Kind[]; es: Locale; en: Locale }
 
 export const categories: Record<Category, { icon: IconName } & Record<Lang, string>> = {
   qr: { icon: 'QrCode', es: 'QR', en: 'QR' },
@@ -23,6 +25,7 @@ export const categories: Record<Category, { icon: IconName } & Record<Lang, stri
   pdf: { icon: 'FileText', es: 'PDF y documentos', en: 'PDF and documents' },
   text: { icon: 'Type', es: 'Texto', en: 'Text' },
   dev: { icon: 'CodeXml', es: 'Desarrollo', en: 'Developer' },
+  flow: { icon: 'Workflow', es: 'Flujos', en: 'Flows' },
 };
 
 export const tools: Tool[] = [
@@ -36,7 +39,7 @@ export const tools: Tool[] = [
       keywords: ['qr', 'code', 'logo', 'wifi', 'link', 'png', 'svg'] },
   },
   {
-    id: 'images', category: 'image', icon: 'ImageUp',
+    id: 'images', category: 'image', icon: 'ImageUp', accepts: ['image'],
     es: { slug: 'convertir-imagenes', name: 'Convertir imágenes', title: 'Convertir imágenes a JPG, PNG, WebP y AVIF (también HEIC de iPhone)',
       description: 'Convierte, comprime y redimensiona fotos a JPG, PNG, WebP o AVIF, incluidas las HEIC del iPhone. Varias a la vez y sin subirlas.',
       keywords: ['imagen', 'foto', 'convertir', 'comprimir', 'redimensionar', 'heic', 'iphone', 'webp', 'avif', 'jpg', 'png'] },
@@ -45,7 +48,7 @@ export const tools: Tool[] = [
       keywords: ['image', 'photo', 'convert', 'compress', 'resize', 'heic', 'iphone', 'webp', 'avif', 'jpg', 'png'] },
   },
   {
-    id: 'editor', category: 'image', icon: 'Crop',
+    id: 'editor', category: 'image', icon: 'Crop', accepts: ['image'],
     es: { slug: 'editor-imagenes', name: 'Editor rápido de imágenes', title: 'Editor de imágenes online: recortar, girar, redimensionar y reducir el peso',
       description: 'Recorta, gira, cambia el tamaño, ajusta el brillo y baja el peso de una foto a los KB que necesites. También le quita la ubicación GPS.',
       keywords: ['editar', 'recortar', 'girar', 'rotar', 'redimensionar', 'resolución', 'peso', 'kb', 'brillo', 'contraste', 'gps', 'metadatos', 'exif'] },
@@ -54,7 +57,7 @@ export const tools: Tool[] = [
       keywords: ['edit', 'crop', 'rotate', 'flip', 'resize', 'resolution', 'file size', 'kb', 'brightness', 'contrast', 'gps', 'metadata', 'exif'] },
   },
   {
-    id: 'office', category: 'pdf', icon: 'FileType2',
+    id: 'office', category: 'pdf', icon: 'FileType2', accepts: ['doc', 'sheet', 'slides'],
     es: { slug: 'word-a-pdf', name: 'Word, Excel y PowerPoint a PDF', title: 'Convertir Word, Excel y PowerPoint a PDF gratis (DOCX, XLSX, PPTX)',
       description: 'Convierte documentos de Word, Excel, PowerPoint y LibreOffice a PDF con el mismo diseño, gratis y sin registro.',
       keywords: ['word', 'docx', 'doc', 'excel', 'xlsx', 'powerpoint', 'pptx', 'odt', 'libreoffice', 'pdf', 'convertir', 'documento'] },
@@ -63,7 +66,7 @@ export const tools: Tool[] = [
       keywords: ['word', 'docx', 'doc', 'excel', 'xlsx', 'powerpoint', 'pptx', 'odt', 'libreoffice', 'pdf', 'convert', 'document'] },
   },
   {
-    id: 'pdf-merge', category: 'pdf', icon: 'Merge',
+    id: 'pdf-merge', category: 'pdf', icon: 'Merge', accepts: ['pdf'],
     es: { slug: 'unir-pdf', name: 'Unir PDF', title: 'Unir PDF gratis: juntar varios PDF en uno',
       description: 'Junta varios PDF en uno solo y elige el orden. Sin subirlos a ningún servidor.',
       keywords: ['unir', 'juntar', 'combinar', 'pdf', 'merge', 'fusionar'] },
@@ -72,7 +75,7 @@ export const tools: Tool[] = [
       keywords: ['merge', 'combine', 'join', 'pdf'] },
   },
   {
-    id: 'pdf-organize', category: 'pdf', icon: 'LayoutGrid',
+    id: 'pdf-organize', category: 'pdf', icon: 'LayoutGrid', accepts: ['pdf'],
     es: { slug: 'organizar-pdf', name: 'Organizar y dividir PDF', title: 'Dividir PDF, extraer, rotar, ordenar y borrar páginas',
       description: 'Ve las páginas de un PDF en miniatura para girarlas, borrarlas, reordenarlas, extraer algunas o dividirlo en varios archivos.',
       keywords: ['dividir', 'separar', 'extraer', 'rotar', 'girar', 'ordenar', 'borrar', 'páginas', 'pdf', 'split'] },
@@ -81,7 +84,7 @@ export const tools: Tool[] = [
       keywords: ['split', 'extract', 'rotate', 'reorder', 'delete', 'pages', 'pdf', 'organize'] },
   },
   {
-    id: 'pdf-chapters', category: 'pdf', icon: 'BookOpen',
+    id: 'pdf-chapters', category: 'pdf', icon: 'BookOpen', accepts: ['pdf'],
     es: { slug: 'partir-pdf-por-capitulos', name: 'Partir PDF por capítulos', title: 'Partir un PDF por capítulos y descargarlos en un ZIP',
       description: 'Divide un libro o PDF largo en un archivo por capítulo: usa sus marcadores, busca «Capítulo N» en el texto, marca las páginas a mano o escribe los rangos.',
       keywords: ['partir', 'dividir', 'separar', 'capítulos', 'libro', 'pdf', 'marcadores', 'rangos', 'zip', 'split'] },
@@ -90,7 +93,7 @@ export const tools: Tool[] = [
       keywords: ['split', 'divide', 'chapters', 'book', 'pdf', 'bookmarks', 'ranges', 'zip', 'separate'] },
   },
   {
-    id: 'images-to-pdf', category: 'pdf', icon: 'FileImage',
+    id: 'images-to-pdf', category: 'pdf', icon: 'FileImage', accepts: ['image'],
     es: { slug: 'imagenes-a-pdf', name: 'Imágenes a PDF', title: 'Convertir imágenes o fotos a PDF (JPG, PNG, HEIC)',
       description: 'Junta fotos o escaneos del celular en un solo PDF, en A4, carta o al tamaño de cada imagen.',
       keywords: ['imagen', 'foto', 'jpg', 'png', 'heic', 'pdf', 'escaneo', 'convertir'] },
@@ -99,7 +102,7 @@ export const tools: Tool[] = [
       keywords: ['image', 'photo', 'jpg', 'png', 'heic', 'pdf', 'scan', 'convert'] },
   },
   {
-    id: 'pdf-to-images', category: 'pdf', icon: 'Images',
+    id: 'pdf-to-images', category: 'pdf', icon: 'Images', accepts: ['pdf'],
     es: { slug: 'pdf-a-imagenes', name: 'PDF a imágenes', title: 'Convertir PDF a JPG o PNG (cada página una imagen)',
       description: 'Convierte cada página de un PDF en una imagen JPG o PNG, en resolución de pantalla o de impresión.',
       keywords: ['pdf', 'jpg', 'png', 'imagen', 'convertir', 'páginas'] },
@@ -117,7 +120,7 @@ export const tools: Tool[] = [
       keywords: ['sign', 'banner', 'full screen', 'message', 'big text', 'led'] },
   },
   {
-    id: 'counter', category: 'text', icon: 'ScanText',
+    id: 'counter', category: 'text', icon: 'ScanText', accepts: ['text'],
     es: { slug: 'contador-palabras', name: 'Contador de palabras', title: 'Contador de palabras y caracteres online',
       description: 'Cuenta palabras, caracteres, oraciones y párrafos, con tiempo de lectura estimado, mientras escribes.',
       keywords: ['contar', 'palabras', 'caracteres', 'letras', 'lectura'] },
@@ -126,7 +129,7 @@ export const tools: Tool[] = [
       keywords: ['count', 'words', 'characters', 'letters', 'reading time'] },
   },
   {
-    id: 'convert', category: 'text', icon: 'CaseSensitive',
+    id: 'convert', category: 'text', icon: 'CaseSensitive', accepts: ['text'],
     es: { slug: 'convertir-texto', name: 'Convertir y limpiar texto', title: 'Convertir mayúsculas, minúsculas, camelCase y limpiar texto',
       description: 'Pasa texto a MAYÚSCULAS, minúsculas, Tipo Título, camelCase o snake_case, y quita espacios dobles o tildes.',
       keywords: ['mayúsculas', 'minúsculas', 'camelcase', 'snake_case', 'tildes', 'espacios', 'limpiar'] },
@@ -135,7 +138,7 @@ export const tools: Tool[] = [
       keywords: ['uppercase', 'lowercase', 'title case', 'camelcase', 'snake_case', 'accents', 'clean'] },
   },
   {
-    id: 'diff', category: 'text', icon: 'GitCompareArrows',
+    id: 'diff', category: 'text', icon: 'GitCompareArrows', accepts: ['text'],
     es: { slug: 'comparar-textos', name: 'Comparar textos', title: 'Comparar dos textos y ver las diferencias (diff)',
       description: 'Pega dos versiones de un texto y mira qué se agregó y qué se quitó, por palabras o por líneas.',
       keywords: ['diff', 'diferencias', 'comparar', 'versiones', 'cambios'] },
@@ -144,7 +147,7 @@ export const tools: Tool[] = [
       keywords: ['diff', 'differences', 'compare', 'versions', 'changes'] },
   },
   {
-    id: 'json', category: 'dev', icon: 'Braces',
+    id: 'json', category: 'dev', icon: 'Braces', accepts: ['text'],
     es: { slug: 'json', name: 'Formatear JSON', title: 'Formatear y validar JSON online',
       description: 'Ordena, valida y minifica JSON. Te marca dónde está el error.',
       keywords: ['json', 'formatear', 'validar', 'minificar', 'pretty'] },
@@ -153,7 +156,7 @@ export const tools: Tool[] = [
       keywords: ['json', 'format', 'validate', 'minify', 'pretty', 'beautify'] },
   },
   {
-    id: 'base64', category: 'dev', icon: 'Binary',
+    id: 'base64', category: 'dev', icon: 'Binary', accepts: ['text'],
     es: { slug: 'base64', name: 'Base64', title: 'Codificar y decodificar Base64 online',
       description: 'Convierte texto a Base64 y de vuelta, con soporte para tildes y emojis (UTF-8) y variante URL-safe.',
       keywords: ['base64', 'codificar', 'decodificar', 'encode', 'decode'] },
@@ -162,7 +165,7 @@ export const tools: Tool[] = [
       keywords: ['base64', 'encode', 'decode', 'utf-8'] },
   },
   {
-    id: 'url', category: 'dev', icon: 'Link',
+    id: 'url', category: 'dev', icon: 'Link', accepts: ['text'],
     es: { slug: 'url', name: 'Codificar URL', title: 'Codificar y decodificar URL (percent-encoding)',
       description: 'Codifica o decodifica texto para URLs y desarma una URL en sus partes y parámetros.',
       keywords: ['url', 'encode', 'decode', 'percent', 'parámetros', 'query'] },
@@ -171,13 +174,22 @@ export const tools: Tool[] = [
       keywords: ['url', 'encode', 'decode', 'percent', 'parameters', 'query string'] },
   },
   {
-    id: 'hash', category: 'dev', icon: 'Fingerprint',
+    id: 'hash', category: 'dev', icon: 'Fingerprint', accepts: ['image', 'pdf', 'doc', 'sheet', 'slides', 'text', 'zip', 'other'],
     es: { slug: 'hash', name: 'Generador de hash', title: 'Generador de hash MD5, SHA-1, SHA-256 y SHA-512',
       description: 'Calcula el hash de un texto o de un archivo en tu navegador. Nada se sube a ningún servidor.',
       keywords: ['hash', 'md5', 'sha1', 'sha256', 'sha512', 'checksum', 'archivo'] },
     en: { slug: 'hash-generator', name: 'Hash generator', title: 'MD5, SHA-1, SHA-256 and SHA-512 hash generator',
       description: 'Hash any text or file right in your browser. Nothing is uploaded to any server.',
       keywords: ['hash', 'md5', 'sha1', 'sha256', 'sha512', 'checksum', 'file'] },
+  },
+  {
+    id: 'flows', category: 'flow', icon: 'Workflow', accepts: ['image', 'pdf'],
+    es: { slug: 'flujos', name: 'Flujos', title: 'Flujos: encadena herramientas de imágenes y PDF y guárdalos',
+      description: 'Arma una receta con varios pasos (convertir, achicar, unir, extraer páginas, ZIP), guárdala y úsala cuando quieras. Todo en tu navegador.',
+      keywords: ['flujo', 'automatizar', 'lote', 'receta', 'pasos', 'encadenar', 'workflow', 'imágenes', 'pdf'] },
+    en: { slug: 'flows', name: 'Flows', title: 'Flows: chain image and PDF tools together and save them',
+      description: 'Build a recipe with several steps (convert, shrink, merge, extract pages, ZIP), save it and run it whenever you want. All in your browser.',
+      keywords: ['flow', 'automate', 'batch', 'recipe', 'steps', 'chain', 'workflow', 'images', 'pdf'] },
   },
 ];
 

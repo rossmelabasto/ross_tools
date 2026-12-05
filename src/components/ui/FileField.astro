@@ -33,4 +33,16 @@ const { id, label, hint, empty, accept, multiple = false, many = '{n}' } = Astro
     // "reset" propio: los scripts disparan este evento al vaciar el input por código
     input.addEventListener('file-cleared', update);
   });
+  // Archivos que dejó la portada (zona de soltar): solo el primer campo de la página los recoge, y una sola vez
+  import('../../lib/inbox').then(async ({ takeInbox }) => {
+    const first = document.querySelector<HTMLInputElement>('.file-field input[type=file]');
+    if (!first) return;
+    let files = await takeInbox();
+    if (!files.length) return;
+    if (!first.multiple) files = files.slice(0, 1);
+    const dt = new DataTransfer();
+    files.forEach((f) => dt.items.add(f));
+    first.files = dt.files;
+    first.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 </script>
