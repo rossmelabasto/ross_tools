@@ -7,3 +7,12 @@
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Word/Excel/PowerPoint a PDF en el navegador (ZetaOffice) necesita aislamiento de origen para usar SharedArrayBuffer.
+# "credentialless" deja cargar recursos de otros sitios (fuentes de marca, motor en la CDN de ZetaOffice) sin cabeceras CORP.
+/word-a-pdf*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+/en/word-to-pdf*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless

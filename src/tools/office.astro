@@ -16,7 +16,6 @@ const T = {
 }[lang];
 const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7UIrAhav'; // widget "tools.rossmel.com"
 ---
-<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <p id="server" class="mb-4 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-sm text-muted" role="status">
   <span id="dot" class="size-2 rounded-full bg-muted"></span><span id="server-text">{T.checking}</span>
 </p>
@@ -25,7 +24,7 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
   <div class="cf-turnstile min-h-[65px]" data-sitekey={SITE_KEY} data-language={lang} data-theme="auto"></div>
   <button id="convert" type="button" class="btn-primary" disabled><Icon name="FileType2" size={16} /> <span>{T.convert}</span></button>
   <p id="status" class="text-sm" role="status" aria-live="polite"></p>
-  <p class="flex gap-2 rounded-lg border border-line p-3 text-xs text-muted"><Icon name="Server" size={16} class="mt-0.5 text-accent-text" />{T.notice}</p>
+  <p id="notice" class="flex gap-2 rounded-lg border border-line p-3 text-xs text-muted"><Icon name="Server" size={16} class="mt-0.5 text-accent-text" />{T.notice}</p>
 </form>
 <article class="mt-8 max-w-2xl space-y-2 text-sm text-muted">
   <h2 class="flex items-center gap-2 font-display text-lg font-semibold text-fg"><Icon name="Lightbulb" size={18} class="text-accent-text" />{T.why}</h2>
@@ -34,6 +33,7 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
 
 <script>
   import { downloadBlob, baseName } from '../lib/files';
+  import { canLocal, convertLocal } from '../lib/office-local';
   import { formatBytes } from '../lib/image-client';
   declare const turnstile: { reset: () => void } | undefined;
   const en = document.documentElement.lang === 'en';
@@ -43,14 +43,23 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const form = $<HTMLFormElement>('office'), input = $<HTMLInputElement>('file'), status = $('status'), btn = $<HTMLButtonElement>('convert');
   let online = false;
+  const local = canLocal();
+  if (!local) { // respaldo: servidor propio con Turnstile (Safari y navegadores sin aislamiento)
+    const t = document.createElement('script'); t.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; t.async = true; document.head.append(t);
+  } else {
+    document.querySelector('.cf-turnstile')?.remove();
+    $('dot').className = 'size-2 rounded-full bg-success';
+    $('server-text').textContent = en ? 'Converts in your browser (first time downloads ~35 MB)' : 'Convierte en tu navegador (la primera vez baja ~35 MB)';
+    document.getElementById('notice')?.remove();
+  }
 
   // ¿Está prendido el servidor? (la respuesta se cachea 30 s en Cloudflare)
-  fetch('/api/office').then((r) => r.json()).then((s: { online?: boolean }) => { online = Boolean(s.online); }).catch(() => { online = false; }).finally(() => {
+  if (!local) fetch('/api/office').then((r) => r.json()).then((s: { online?: boolean }) => { online = Boolean(s.online); }).catch(() => { online = false; }).finally(() => {
     $('dot').className = `size-2 rounded-full ${online ? 'bg-success' : 'bg-danger'}`;
     $('server-text').textContent = online ? form.dataset.online! : form.dataset.offline!;
     btn.disabled = !online || !input.files?.length;
   });
-  input.addEventListener('change', () => { btn.disabled = !online || !input.files?.length; status.textContent = ''; });
+  input.addEventListener('change', () => { btn.disabled = !(online || local) || !input.files?.length; status.textContent = ''; });
 
   btn.addEventListener('click', async () => {
     const file = input.files?.[0];
@@ -59,6 +68,12 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
     const label = btn.querySelector('span')!, original = label.textContent;
     btn.disabled = true; label.textContent = '…'; status.className = 'text-sm text-muted'; status.textContent = E.working;
     try {
+      if (local) {
+        const pdf = await convertLocal(file);
+        downloadBlob(pdf, `${baseName(file.name)}.pdf`);
+        status.className = 'text-sm text-success'; status.textContent = `${E.done}: ${formatBytes(pdf.size)}`;
+        return;
+      }
       const body = new FormData();
       body.append('file', file);
       body.append('cf-turnstile-response', (form.querySelector('[name="cf-turnstile-response"]') as HTMLInputElement | null)?.value ?? '');
@@ -74,7 +89,7 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
       status.className = 'text-sm text-danger'; status.textContent = E[(e as Error).message] ?? E.default;
     } finally {
       if (typeof turnstile !== 'undefined') turnstile.reset(); // cada token sirve una sola vez
-      btn.disabled = !online; label.textContent = original;
+      btn.disabled = !(online || local); label.textContent = original;
     }
   });
 </script>

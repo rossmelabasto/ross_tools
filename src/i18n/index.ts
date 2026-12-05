@@ -8,7 +8,7 @@ export const ui = {
   es: {
     skip: 'Saltar al contenido',
     theme: 'Cambiar tema claro/oscuro',
-    footer: 'Herramientas gratis y sin registro. Casi todas corren en tu navegador y tus archivos no salen de tu equipo; Word a PDF es la excepción y lo avisa.',
+    footer: 'Herramientas gratis y sin registro. Corren en tu navegador y tus archivos no salen de tu equipo (Word a PDF usa un servidor solo si tu navegador no puede hacerlo localmente, y lo avisa).',
     madeBy: 'Hecho por', openSource: 'código abierto',
     pin: 'Fijar en la portada', unpin: 'Fijada',
     home: 'Inicio', others: 'Otras herramientas', breadcrumbs: 'Migas de pan',
@@ -31,7 +31,7 @@ export const ui = {
   en: {
     skip: 'Skip to content',
     theme: 'Toggle light/dark theme',
-    footer: 'Free tools, no sign-up. Almost all run in your browser and your files never leave your device; Word to PDF is the exception and says so.',
+    footer: 'Free tools, no sign-up. They run in your browser and your files never leave your device (Word to PDF only uses a server if your browser cannot do it locally, and says so).',
     madeBy: 'Made by', openSource: 'open source',
     pin: 'Pin to home', unpin: 'Pinned',
     home: 'Home', others: 'More tools', breadcrumbs: 'Breadcrumbs',
