@@ -86,7 +86,7 @@ const T = {
   import { newStep, firstBrokenStep, runFlow, type FlowDef } from '../lib/flow/engine';
   import { listFlows, saveFlow, deleteFlow, duplicateFlow, parseFlows } from '../lib/flow/store';
   import { presets } from '../lib/flow/presets';
-  import { detectKind } from '../lib/kinds';
+  import { detectKind, kindLabel } from '../lib/kinds';
   import { downloadBlob, zipBlob } from '../lib/files';
   import { formatBytes } from '../lib/image-client';
   import { exportPrefs, importPrefs } from '../lib/prefs';
@@ -166,6 +166,9 @@ const T = {
       head.append(el('span', 'grid size-6 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-ink', String(i + 1)));
       const title = el('div', 'min-w-0 flex-1'); title.append(el('p', 'truncate text-sm font-semibold', op.label[lang]), el('p', 'text-xs text-muted', op.description[lang]));
       head.append(title);
+      // Insignia "entra → sale": se ve de un vistazo qué tipo de archivo recibe y entrega cada paso
+      const inK = op.accepts === 'any' ? (lang === 'en' ? 'any file' : 'cualquier archivo') : op.accepts.map((k) => kindLabel[k][lang]).join(' / ');
+      head.append(el('span', 'hidden shrink-0 rounded-full border border-line px-2 py-0.5 text-xs text-muted sm:inline', `${inK} → ${kindLabel[op.produces][lang]}`));
       const mk = (label: string, svg: string, fn: () => void, disabled = false) => { const b = el('button', 'btn px-2 py-1'); b.type = 'button'; b.ariaLabel = label; b.title = label; b.innerHTML = svg; b.disabled = disabled; b.addEventListener('click', fn); return b; };
       head.append(mk(T.up, ICON.up, () => { [cur!.steps[i - 1], cur!.steps[i]] = [cur!.steps[i], cur!.steps[i - 1]]; renderSteps(); }, i === 0),
         mk(T.down, ICON.down, () => { [cur!.steps[i + 1], cur!.steps[i]] = [cur!.steps[i], cur!.steps[i + 1]]; renderSteps(); }, i === cur!.steps.length - 1),
@@ -173,6 +176,7 @@ const T = {
       li.append(head);
       if (op.params.length) { const grid = el('div', 'grid gap-3 sm:grid-cols-2'); for (const d of op.params) grid.append(paramControl(step, d)); li.append(grid); }
       ol.append(li);
+      if (i < cur!.steps.length - 1) { const sep = el('li', 'flex justify-center text-accent-text', ''); sep.setAttribute('aria-hidden', 'true'); sep.innerHTML = ICON.down; ol.append(sep); }
     });
     const err = $('chain-error'); err.classList.toggle('hidden', broken < 0);
     if (broken >= 0) err.textContent = `${T.step} ${broken + 1}: ${T.broken}`;
@@ -247,5 +251,5 @@ const T = {
   });
 
   renderPresets(); refresh();
-  void detectKind; // (reservado: mostrar el tipo detectado de los archivos elegidos)
+  void detectKind;
 </script>
