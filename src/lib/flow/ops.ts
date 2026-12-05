@@ -150,6 +150,94 @@ export const ops: Op[] = [
     },
   },
   {
+    id: 'pdf.delete',
+    label: { es: 'Eliminar páginas', en: 'Delete pages' },
+    description: { es: 'Quita las páginas que indiques, por ejemplo 2, 5-6.', en: 'Removes the pages you choose, for example 2, 5-6.' },
+    accepts: ['pdf'], produces: 'pdf', mode: 'each',
+    params: [{ key: 'pages', type: 'text', label: { es: 'Páginas a quitar', en: 'Pages to remove' }, default: '1', placeholder: { es: 'Ej.: 2, 5-6', en: 'E.g. 2, 5-6' } }],
+    async run(items, p) {
+      const { PDFDocument } = await pdfLib();
+      const out: Item[] = [];
+      for (const it of items) {
+        const doc = await PDFDocument.load(await buf(it.blob));
+        const drop = new Set(parsePages(String(p.pages), doc.getPageCount()));
+        if (drop.size >= doc.getPageCount()) throw new Error(`${it.name}: no puedes quitar todas las páginas`);
+        for (const n of [...drop].sort((a, b) => b - a)) doc.removePage(n - 1); // de atrás hacia adelante para no mover índices
+        out.push({ name: `${baseName(it.name)}-sin-paginas.pdf`, blob: pdfBlob(await doc.save()) });
+      }
+      return out;
+    },
+  },
+  {
+    id: 'pdf.reverse',
+    label: { es: 'Invertir el orden de las páginas', en: 'Reverse page order' },
+    description: { es: 'La última página pasa a ser la primera.', en: 'The last page becomes the first.' },
+    accepts: ['pdf'], produces: 'pdf', mode: 'each', params: [],
+    async run(items) {
+      const { PDFDocument } = await pdfLib();
+      const out: Item[] = [];
+      for (const it of items) {
+        const src = await PDFDocument.load(await buf(it.blob));
+        const doc = await PDFDocument.create();
+        for (const pg of await doc.copyPages(src, src.getPageIndices().reverse())) doc.addPage(pg);
+        out.push({ name: `${baseName(it.name)}-invertido.pdf`, blob: pdfBlob(await doc.save()) });
+      }
+      return out;
+    },
+  },
+  {
+    id: 'pdf.pageNumbers',
+    label: { es: 'Numerar páginas', en: 'Add page numbers' },
+    description: { es: 'Escribe el número de página abajo de cada hoja.', en: 'Writes the page number at the bottom of every sheet.' },
+    accepts: ['pdf'], produces: 'pdf', mode: 'each',
+    params: [
+      { key: 'pos', type: 'select', label: { es: 'Posición', en: 'Position' }, default: 'center', options: [opt('left', 'Izquierda', 'Left'), opt('center', 'Centro', 'Center'), opt('right', 'Derecha', 'Right')] },
+      { key: 'size', type: 'number', label: { es: 'Tamaño de letra', en: 'Font size' }, default: 10, min: 6, max: 40 },
+    ],
+    async run(items, p) {
+      const { PDFDocument, StandardFonts, rgb } = await pdfLib();
+      const out: Item[] = [];
+      for (const it of items) {
+        const doc = await PDFDocument.load(await buf(it.blob));
+        const font = await doc.embedFont(StandardFonts.Helvetica), size = Number(p.size);
+        doc.getPages().forEach((pg, i) => {
+          const text = `${i + 1} / ${doc.getPageCount()}`, w = font.widthOfTextAtSize(text, size), { width } = pg.getSize();
+          const x = p.pos === 'left' ? 24 : p.pos === 'right' ? width - w - 24 : (width - w) / 2;
+          pg.drawText(text, { x, y: 18, size, font, color: rgb(0.3, 0.3, 0.3) });
+        });
+        out.push({ name: `${baseName(it.name)}-numerado.pdf`, blob: pdfBlob(await doc.save()) });
+      }
+      return out;
+    },
+  },
+  {
+    id: 'pdf.watermark',
+    label: { es: 'Marca de agua de texto', en: 'Text watermark' },
+    description: { es: 'Pone un texto en diagonal sobre cada página (ej. BORRADOR).', en: 'Puts a diagonal text over every page (e.g. DRAFT).' },
+    accepts: ['pdf'], produces: 'pdf', mode: 'each',
+    params: [
+      { key: 'text', type: 'text', label: { es: 'Texto', en: 'Text' }, default: 'BORRADOR' },
+      { key: 'opacity', type: 'number', label: { es: 'Opacidad (5-100)', en: 'Opacity (5-100)' }, default: 25, min: 5, max: 100 },
+    ],
+    async run(items, p) {
+      const { PDFDocument, StandardFonts, rgb, degrees } = await pdfLib();
+      const out: Item[] = [];
+      // Helvetica estándar solo tiene caracteres latinos: se quitan los que no sirve para no romper el PDF
+      const text = String(p.text).replace(/[^\x20-\x7e\u00a0-\u00ff]/g, '').trim() || 'DRAFT';
+      for (const it of items) {
+        const doc = await PDFDocument.load(await buf(it.blob));
+        const font = await doc.embedFont(StandardFonts.HelveticaBold);
+        for (const pg of doc.getPages()) {
+          const { width, height } = pg.getSize(), size = Math.min(width, height) / Math.max(6, text.length * 0.6);
+          const w = font.widthOfTextAtSize(text, size);
+          pg.drawText(text, { x: width / 2 - (w / 2) * Math.cos(Math.PI / 4), y: height / 2 - (w / 2) * Math.sin(Math.PI / 4), size, font, rotate: degrees(45), color: rgb(0.5, 0.5, 0.5), opacity: Number(p.opacity) / 100 });
+        }
+        out.push({ name: `${baseName(it.name)}-marca.pdf`, blob: pdfBlob(await doc.save()) });
+      }
+      return out;
+    },
+  },
+  {
     id: 'pdf.splitEvery',
     label: { es: 'Dividir cada N páginas', en: 'Split every N pages' },
     description: { es: 'Parte el PDF en varios archivos de N páginas.', en: 'Splits the PDF into several files of N pages.' },
