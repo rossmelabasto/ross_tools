@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { ui, prefix, suggestPath, type Lang } from '../i18n';
 import Icon from '../components/ui/Icon.astro';
+import pkg from '../../package.json';
 
 interface Props {
   lang: Lang;
@@ -72,7 +73,7 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       })();
     </script>
   </head>
-  <body class="min-h-dvh bg-bg text-fg">
+  <body data-app-version={pkg.version} class="min-h-dvh bg-bg text-fg">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 btn">{t.skip}</a>
     <header class="border-b border-line">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
@@ -105,8 +106,8 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       </div>
     </footer>
     <script>
-      import { interceptDownloads, isNative } from '../lib/native';
-      interceptDownloads(); // app Android: los <a download> con blob se comparten
+      import { interceptDownloads, isNative, checkUpdate } from '../lib/native';
+      interceptDownloads(); checkUpdate(); // app Android: los <a download> con blob se comparten
       import '../components/copy-handler';
       // PWA: registra el service worker y muestra «Instalar app» cuando el navegador lo permite
       if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative()) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -34,6 +34,7 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
 <script>
   import { downloadBlob, baseName } from '../lib/files';
   import { canLocal, convertLocal } from '../lib/office-local';
+  import { isNative } from '../lib/native';
   import { formatBytes } from '../lib/image-client';
   declare const turnstile: { reset: () => void } | undefined;
   const en = document.documentElement.lang === 'en';
@@ -54,7 +55,13 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
   }
 
   // ¿Está prendido el servidor? (la respuesta se cachea 30 s en Cloudflare)
-  if (!local) fetch('/api/office').then((r) => r.json()).then((s: { online?: boolean }) => { online = Boolean(s.online); }).catch(() => { online = false; }).finally(() => {
+  // App Android: el WebView no puede aislarse (no hay conversión local) y el servidor no es alcanzable desde la app empaquetada
+  if (!local && isNative()) {
+    $('dot').className = 'size-2 rounded-full bg-danger';
+    $('server-text').textContent = en ? 'Not available in the app: open tools.rossmel.com in Chrome to convert Word, Excel or PowerPoint.' : 'No disponible en la app: abre tools.rossmel.com en Chrome para convertir Word, Excel o PowerPoint.';
+    document.getElementById('notice')?.remove();
+  }
+  if (!local && !isNative()) fetch('/api/office').then((r) => r.json()).then((s: { online?: boolean }) => { online = Boolean(s.online); }).catch(() => { online = false; }).finally(() => {
     $('dot').className = `size-2 rounded-full ${online ? 'bg-success' : 'bg-danger'}`;
     $('server-text').textContent = online ? form.dataset.online! : form.dataset.offline!;
     btn.disabled = !online || !input.files?.length;

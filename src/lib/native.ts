@@ -27,3 +27,35 @@ export function interceptDownloads(): void {
     try { await nativeSave(await (await fetch(a.href)).blob(), a.download || 'archivo'); } catch (err) { console.error(err); }
   }, true);
 }
+
+const UPDATE_TEXT = {
+  es: (v: string) => ['Hay una versión nueva (' + v + ').', 'Actualizar', 'Luego'],
+  en: (v: string) => ['A new version is available (' + v + ').', 'Update', 'Later'],
+};
+const cmp = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+
+/**
+ * Solo en la app: al abrir pregunta a tools.rossmel.com/version.json y, si hay una versión mayor que la instalada,
+ * muestra un aviso con enlace al APK. La app lleva el sitio dentro, así que sin esto un cambio solo llegaría con la
+ * actualización de F-Droid (que, si el usuario la tiene instalada desde ahí, ya avisa por su cuenta).
+ * Falla en silencio sin conexión. Si el usuario dice «Luego», no vuelve a avisar de esa versión.
+ */
+export async function checkUpdate(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    const mine = document.body.dataset.appVersion || '0.0.0';
+    const r = await fetch('https://tools.rossmel.com/version.json', { cache: 'no-store' });
+    const remote = (await r.json()) as { version: string; download: string };
+    if (cmp(remote.version, mine) <= 0 || localStorage.getItem('rt-update-skip') === remote.version) return;
+    const [msg, yes, no] = UPDATE_TEXT[document.documentElement.lang === 'en' ? 'en' : 'es'](remote.version);
+    const bar = document.createElement('div');
+    bar.setAttribute('role', 'status');
+    bar.className = 'fixed inset-x-3 bottom-3 z-50 flex items-center gap-3 rounded-xl border border-line bg-bg-2 p-3 text-sm shadow-lg';
+    const text = document.createElement('span'); text.className = 'flex-1'; text.textContent = msg;
+    const go = document.createElement('a'); go.href = remote.download; go.target = '_blank'; go.rel = 'noopener'; go.className = 'btn-primary'; go.textContent = yes;
+    const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'underline text-muted'; skip.textContent = no;
+    skip.onclick = () => { localStorage.setItem('rt-update-skip', remote.version); bar.remove(); };
+    bar.append(text, go, skip);
+    document.body.append(bar);
+  } catch { /* sin conexión: no pasa nada */ }
+}
