@@ -1,0 +1,73 @@
+---
+// Herramienta genérica de una sola operación: elige un PDF, ajusta las opciones de la operación y descarga el resultado.
+// La lógica vive en lib/flow/ops.ts (la misma que usan los Flujos); aquí solo hay interfaz. Para sacar una herramienta
+// nueva de una operación existente basta un componente de 1 línea en src/tools/ que use este.
+import type { Lang } from '../i18n';
+import FileField from './ui/FileField.astro';
+import Icon from './ui/Icon.astro';
+interface Props { opId: string; lang: Lang; icon?: string }
+const { opId, lang } = Astro.props;
+const T = lang === 'en'
+  ? { file: 'PDF file', empty: 'Choose or drop a PDF', hint: 'Processed in your browser, never uploaded', run: 'Apply and download', working: 'Working…', done: 'Done', privacy: 'Your PDF never leaves your device.', again: 'Download again' }
+  : { file: 'Archivo PDF', empty: 'Elegir o soltar un PDF', hint: 'Se procesa en tu navegador, no se sube', run: 'Aplicar y descargar', working: 'Procesando…', done: 'Listo', privacy: 'El PDF no sale de tu equipo.', again: 'Descargar de nuevo' };
+---
+<div data-optool={opId} class="max-w-xl space-y-4">
+  <FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="application/pdf,.pdf" />
+  <div id="params" class="grid gap-4 sm:grid-cols-2"></div>
+  <div class="flex flex-wrap items-center gap-2">
+    <button id="run" type="button" class="btn-primary" disabled><Icon name="Play" size={16} /> <span>{T.run}</span></button>
+    <button id="again" type="button" class="btn" hidden><Icon name="Download" size={16} /> {T.again}</button>
+  </div>
+  <p id="status" class="text-sm" role="status" aria-live="polite"></p>
+  <p class="flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={16} class="mt-0.5 text-accent-text" />{T.privacy}</p>
+</div>
+<script>
+  import { opById } from '../lib/flow/ops';
+  import { defaultParams } from '../lib/flow/engine';
+  import { downloadBlob } from '../lib/files';
+  import { formatBytes } from '../lib/image-client';
+  const root = document.querySelector<HTMLElement>('[data-optool]')!;
+  const op = opById(root.dataset.optool!)!;
+  const en = document.documentElement.lang === 'en', lang = en ? 'en' : 'es';
+  const L = en ? { working: 'Working…', done: 'Done', smaller: 'smaller', bigger: 'larger' } : { working: 'Procesando…', done: 'Listo', smaller: 'menos', bigger: 'más' };
+  const $ = <E extends HTMLElement>(id: string) => root.querySelector(`#${id}`) as E;
+  const file = $<HTMLInputElement>('file'), run = $<HTMLButtonElement>('run'), status = $('status'), again = $('again');
+  const params = defaultParams(op);
+  let last: { blob: Blob; name: string } | null = null;
+
+  // Un control por parámetro de la operación (select, número o texto), tomados de su declaración
+  for (const def of op.params) {
+    const wrap = document.createElement('div'), lab = document.createElement('label'); lab.className = 'label'; lab.textContent = def.label[lang]; lab.htmlFor = `p-${def.key}`;
+    let ctl: HTMLInputElement | HTMLSelectElement;
+    if (def.type === 'select') {
+      const box = document.createElement('div'); box.className = 'select-wrap';
+      const s = document.createElement('select'); s.className = 'field';
+      for (const o of def.options ?? []) { const e = document.createElement('option'); e.value = o.value; e.textContent = o.label[lang]; s.append(e); }
+      s.value = String(def.default); ctl = s; box.append(s); wrap.append(lab, box);
+    } else {
+      const i = document.createElement('input'); i.className = 'field'; i.type = def.type === 'number' ? 'number' : 'text'; i.value = String(def.default);
+      if (def.type === 'number') { if (def.min !== undefined) i.min = String(def.min); if (def.max !== undefined) i.max = String(def.max); }
+      if (def.placeholder) i.placeholder = def.placeholder[lang];
+      ctl = i; wrap.append(lab, i);
+    }
+    ctl.id = `p-${def.key}`;
+    ctl.addEventListener('input', () => { params[def.key] = def.type === 'number' ? Number(ctl.value) : ctl.value; });
+    $('params').append(wrap);
+  }
+  file.addEventListener('change', () => { run.disabled = !file.files?.length; status.textContent = ''; again.hidden = true; });
+  run.addEventListener('click', async () => {
+    const f = file.files?.[0]; if (!f) return;
+    run.disabled = true; status.className = 'text-sm text-muted'; status.textContent = L.working; again.hidden = true;
+    try {
+      const [res] = await op.run([{ name: f.name, blob: f }], params);
+      last = res; downloadBlob(res.blob, res.name);
+      const diff = Math.round((1 - res.blob.size / f.size) * 100);
+      status.className = 'text-sm text-success';
+      status.textContent = `${L.done}: ${formatBytes(f.size)} → ${formatBytes(res.blob.size)}` + (op.id === 'pdf.compress' ? ` (${Math.abs(diff)} % ${diff >= 0 ? L.smaller : L.bigger})` : '');
+      again.hidden = false;
+    } catch (e) {
+      status.className = 'text-sm text-danger'; status.textContent = String((e as Error).message || e);
+    } finally { run.disabled = !file.files?.length; }
+  });
+  again.addEventListener('click', () => last && downloadBlob(last.blob, last.name));
+</script>

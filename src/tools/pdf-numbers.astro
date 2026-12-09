@@ -1,0 +1,7 @@
+---
+import OpTool from '../components/OpTool.astro';
+import type { Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<OpTool opId="pdf.pageNumbers" lang={lang} />

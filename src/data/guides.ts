@@ -92,6 +92,31 @@ export const guides: Record<string, G> = {
       faq: [['¿Para qué sirve comparar hashes?', 'Para verificar que un archivo descargado no se corrompió ni fue alterado.'], ['¿Mi archivo se sube?', 'No, el hash se calcula en tu navegador.'], free.es] },
     en: { steps: ['Type some text or choose a file.', 'See the MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes.', 'Paste another hash to check whether they match.'],
       faq: [['What is comparing hashes for?', 'To verify a downloaded file was not corrupted or tampered with.'], ['Is my file uploaded?', 'No, the hash is computed in your browser.'], free.en] } },
+  'pdf-compress': {
+    es: { steps: ['Elige el PDF que pesa demasiado.', 'Escoge la calidad y la resolución: más compresión, menos peso.', 'Pulsa «Aplicar y descargar» y compara el antes y después.'],
+      faq: [['¿Cuánto puede reducir el peso?', 'Depende del PDF: los de fotos o escaneos suelen bajar mucho; los de solo texto pueden incluso pesar más.'], ['¿Qué pierdo al comprimir?', 'Cada página se vuelve a dibujar como imagen JPG, así que el texto deja de ser seleccionable y buscable. Guarda el original.'], local.es] },
+    en: { steps: ['Choose the PDF that is too heavy.', 'Pick quality and resolution: more compression, less weight.', 'Press “Apply and download” and compare before and after.'],
+      faq: [['How much can it shrink a PDF?', 'It depends: PDFs full of photos or scans usually shrink a lot; text-only PDFs can even get larger.'], ['What do I lose when compressing?', 'Every page is redrawn as a JPG image, so text stops being selectable and searchable. Keep the original.'], local.en] } },
+  'pdf-watermark': {
+    es: { steps: ['Elige el PDF.', 'Escribe el texto de la marca (BORRADOR, CONFIDENCIAL…) y la opacidad.', 'Aplica y descarga el PDF con la marca en todas las páginas.'],
+      faq: [['¿Puedo quitar la marca después?', 'No: se escribe en el PDF resultante. Conserva el original sin marca.'], ['¿Acepta tildes y la ñ?', 'Sí, los caracteres latinos; los de otros alfabetos o emojis se omiten.'], local.es] },
+    en: { steps: ['Choose the PDF.', 'Type the watermark text (DRAFT, CONFIDENTIAL…) and the opacity.', 'Apply and download the PDF with the mark on every page.'],
+      faq: [['Can I remove the watermark later?', 'No: it is written into the resulting PDF. Keep the original without the mark.'], ['Does it accept accents?', 'Yes, Latin characters; other alphabets or emoji are skipped.'], local.en] } },
+  'pdf-numbers': {
+    es: { steps: ['Elige el PDF.', 'Escoge la posición (izquierda, centro o derecha) y el tamaño de letra.', 'Aplica y descarga el PDF numerado, con formato «3 / 12».'],
+      faq: [['¿Numera desde la primera página?', 'Sí, todas las páginas, empezando en 1.'], ['¿Puedo numerar solo algunas páginas?', 'Todavía no: numera todas. Si necesitas otra cosa, usa Eliminar páginas antes.'], local.es] },
+    en: { steps: ['Choose the PDF.', 'Pick the position (left, center or right) and font size.', 'Apply and download the numbered PDF, formatted like “3 / 12”.'],
+      faq: [['Does it start from the first page?', 'Yes, every page, starting at 1.'], ['Can I number only some pages?', 'Not yet: it numbers all of them. If you need something else, use Delete pages first.'], local.en] } },
+  'pdf-rotate': {
+    es: { steps: ['Elige el PDF.', 'Escoge el giro: 90° a la derecha, 180° o 90° a la izquierda.', 'Aplica y descarga el PDF girado.'],
+      faq: [['¿Gira todas las páginas?', 'Sí, todas. Para girar solo algunas, usa Organizar y dividir PDF.'], ['¿Pierde calidad al girar?', 'No: solo cambia la orientación de las páginas, sin volver a dibujarlas.'], local.es] },
+    en: { steps: ['Choose the PDF.', 'Pick the rotation: 90° clockwise, 180° or 90° counter-clockwise.', 'Apply and download the rotated PDF.'],
+      faq: [['Does it rotate all pages?', 'Yes, all of them. To rotate only some, use Organize and split PDF.'], ['Does it lose quality when rotating?', 'No: it only changes the page orientation, without redrawing them.'], local.en] } },
+  'pdf-delete': {
+    es: { steps: ['Elige el PDF.', 'Escribe las páginas a quitar, por ejemplo 2, 5-6.', 'Aplica y descarga el PDF sin esas páginas.'],
+      faq: [['¿Cómo indico varios rangos?', 'Separa con comas: «1, 3-4, 9-» quita la 1, la 3 y 4, y de la 9 hasta el final.'], ['¿Puedo quitar todas las páginas?', 'No: la herramienta avisa, porque quedaría un PDF vacío.'], local.es] },
+    en: { steps: ['Choose the PDF.', 'Type the pages to remove, for example 2, 5-6.', 'Apply and download the PDF without those pages.'],
+      faq: [['How do I enter several ranges?', 'Separate with commas: “1, 3-4, 9-” removes page 1, pages 3 and 4, and from 9 to the end.'], ['Can I remove every page?', 'No: the tool warns you, because the PDF would be empty.'], local.en] } },
   flows: {
     es: { steps: ['Empieza con un ejemplo o crea un flujo nuevo.', 'Agrega pasos (convertir, unir, extraer páginas, ZIP…) y ajusta sus opciones.', 'Elige tus archivos, ejecuta y guarda el flujo para repetirlo.'],
       faq: [['¿Qué es un flujo?', 'Una receta de varios pasos que se aplica de una vez a tus archivos; la salida de cada paso entra al siguiente.'], ['¿Dónde se guardan mis flujos?', 'Solo en tu navegador. Usa «Copia de seguridad» para llevarlos a otro.'], local.es] },

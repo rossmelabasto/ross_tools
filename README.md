@@ -14,6 +14,11 @@ Herramientas web gratis que corren en el navegador: sin registro, tus archivos n
 | Split PDF by chapters: bookmarks, text headings, hand-marked pages, page ranges, ZIP | `/partir-pdf-por-capitulos` | `/en/split-pdf-by-chapters` |
 | Images (incl. HEIC) to PDF: A4/Letter/fit, margins | `/imagenes-a-pdf` | `/en/images-to-pdf` |
 | PDF to JPG/PNG at 72/150/300 dpi | `/pdf-a-imagenes` | `/en/pdf-to-images` |
+| Compress PDF (redraws pages as JPG, quality and dpi) | `/comprimir-pdf` | `/en/compress-pdf` |
+| Text watermark on every PDF page | `/marca-de-agua-pdf` | `/en/pdf-watermark` |
+| Add page numbers to a PDF | `/numerar-paginas-pdf` | `/en/add-page-numbers-pdf` |
+| Rotate all pages of a PDF | `/girar-pdf` | `/en/rotate-pdf` |
+| Delete pages from a PDF | `/eliminar-paginas-pdf` | `/en/delete-pdf-pages` |
 | Giant full-screen text sign (shareable link) | `/cartel` | `/en/giant-text-sign` |
 | Word and character counter | `/contador-palabras` | `/en/word-counter` |
 | Case converter + text cleanup | `/convertir-texto` | `/en/text-case-converter` |

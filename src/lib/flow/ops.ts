@@ -238,6 +238,34 @@ export const ops: Op[] = [
     },
   },
   {
+    id: 'pdf.compress',
+    label: { es: 'Comprimir PDF', en: 'Compress PDF' },
+    description: { es: 'Achica el peso volviendo a dibujar cada página como imagen JPG (el texto deja de ser seleccionable).', en: 'Shrinks the size by redrawing every page as a JPG image (text stops being selectable).' },
+    accepts: ['pdf'], produces: 'pdf', mode: 'each',
+    params: [
+      { key: 'quality', type: 'select', label: { es: 'Calidad', en: 'Quality' }, default: '0.6', options: [opt('0.4', 'Máxima compresión', 'Maximum compression'), opt('0.6', 'Equilibrada', 'Balanced'), opt('0.8', 'Alta calidad', 'High quality')] },
+      { key: 'dpi', type: 'select', label: { es: 'Resolución', en: 'Resolution' }, default: '110', options: [opt('72', 'Baja (72 ppp)', 'Low (72 dpi)'), opt('110', 'Media (110 ppp)', 'Medium (110 dpi)'), opt('150', 'Alta (150 ppp)', 'High (150 dpi)')] },
+    ],
+    async run(items, p) {
+      const { PDFDocument } = await pdfLib();
+      const out: Item[] = [], scale = Number(p.dpi) / 72;
+      for (const it of items) {
+        const src = await openForRender(await it.blob.arrayBuffer());
+        const doc = await PDFDocument.create();
+        for (let n = 1; n <= src.numPages; n++) {
+          const canvas = await renderPage(src, n, scale);
+          const jpg = await doc.embedJpg(await buf(await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/jpeg', Number(p.quality)))));
+          // La página mantiene su tamaño original en puntos (el canvas está a `scale` veces ese tamaño)
+          const page = doc.addPage([canvas.width / scale, canvas.height / scale]);
+          page.drawImage(jpg, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
+        }
+        src.loadingTask.destroy();
+        out.push({ name: `${baseName(it.name)}-comprimido.pdf`, blob: pdfBlob(await doc.save()) });
+      }
+      return out;
+    },
+  },
+  {
     id: 'pdf.splitEvery',
     label: { es: 'Dividir cada N páginas', en: 'Split every N pages' },
     description: { es: 'Parte el PDF en varios archivos de N páginas.', en: 'Splits the PDF into several files of N pages.' },
