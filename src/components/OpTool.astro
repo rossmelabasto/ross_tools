@@ -45,7 +45,7 @@ const T = lang === 'en'
       for (const o of def.options ?? []) { const e = document.createElement('option'); e.value = o.value; e.textContent = o.label[lang]; s.append(e); }
       s.value = String(def.default); ctl = s; box.append(s); wrap.append(lab, box);
     } else {
-      const i = document.createElement('input'); i.className = 'field'; i.type = def.type === 'number' ? 'number' : 'text'; i.value = String(def.default);
+      const i = document.createElement('input'); i.className = 'field'; i.type = def.secret ? 'password' : def.type === 'number' ? 'number' : 'text'; if (def.secret) i.autocomplete = 'new-password'; i.value = String(def.default);
       if (def.type === 'number') { if (def.min !== undefined) i.min = String(def.min); if (def.max !== undefined) i.max = String(def.max); }
       if (def.placeholder) i.placeholder = def.placeholder[lang];
       ctl = i; wrap.append(lab, i);
@@ -66,7 +66,8 @@ const T = lang === 'en'
       status.textContent = `${L.done}: ${formatBytes(f.size)} → ${formatBytes(res.blob.size)}` + (op.id === 'pdf.compress' ? ` (${Math.abs(diff)} % ${diff >= 0 ? L.smaller : L.bigger})` : '');
       again.hidden = false;
     } catch (e) {
-      status.className = 'text-sm text-danger'; status.textContent = String((e as Error).message || e);
+      const m = String((e as Error).message || e).split(' / '); // mensajes de la operación en «es / en»
+      status.className = 'text-sm text-danger'; status.textContent = m.length === 2 ? m[en ? 1 : 0] : m[0];
     } finally { run.disabled = !file.files?.length; }
   });
   again.addEventListener('click', () => last && downloadBlob(last.blob, last.name));

@@ -9,6 +9,7 @@ import type { Kind } from '../kinds';
 import { baseName, decodeImage, zipBlob } from '../files';
 import { runImageJob, EXT } from '../image-client';
 import { pdfLib, openForRender, renderPage } from '../pdf';
+import { qpdfEncrypt, qpdfDecrypt, QpdfError } from '../qpdf';
 
 export interface Item { name: string; blob: Blob }
 export type Text = { es: string; en: string };
@@ -16,12 +17,16 @@ export type Params = Record<string, string | number>;
 export interface ParamDef {
   key: string; type: 'select' | 'number' | 'text'; label: Text; default: string | number;
   options?: { value: string; label: Text }[]; min?: number; max?: number; placeholder?: Text;
+  /** campo de contraseña (se oculta al escribir) */
+  secret?: boolean;
 }
 export interface Op {
   id: string; label: Text; description: Text;
   accepts: Kind[] | 'any'; produces: Kind;
   /** 'each': se aplica a cada archivo por separado · 'all': recibe todos juntos (unir, comprimir en ZIP…) */
   mode: 'each' | 'all';
+  /** true: no aparece en los Flujos (por ejemplo las que piden contraseñas, que no deben guardarse) */
+  noFlow?: boolean;
   params: ParamDef[];
   run: (items: Item[], p: Params) => Promise<Item[]>;
 }
@@ -261,6 +266,40 @@ export const ops: Op[] = [
         }
         src.loadingTask.destroy();
         out.push({ name: `${baseName(it.name)}-comprimido.pdf`, blob: pdfBlob(await doc.save()) });
+      }
+      return out;
+    },
+  },
+  {
+    id: 'pdf.protect',
+    label: { es: 'Proteger PDF con contraseña', en: 'Protect PDF with a password' },
+    description: { es: 'Cifra el PDF con AES-256: hace falta la contraseña para abrirlo.', en: 'Encrypts the PDF with AES-256: the password is needed to open it.' },
+    accepts: ['pdf'], produces: 'pdf', mode: 'each', noFlow: true,
+    params: [
+      { key: 'password', type: 'text', secret: true, label: { es: 'Contraseña', en: 'Password' }, default: '' },
+      { key: 'restrict', type: 'select', label: { es: 'Además', en: 'Also' }, default: 'no', options: [opt('no', 'Solo pedir contraseña al abrir', 'Only ask for the password to open'), opt('yes', 'Bloquear copiar, editar e imprimir en alta calidad', 'Block copying, editing and high-quality printing')] },
+    ],
+    async run(items, p) {
+      if (!String(p.password)) throw new Error('Escribe una contraseña / Enter a password');
+      const out: Item[] = [];
+      for (const it of items) {
+        const data = await qpdfEncrypt(await buf(it.blob), String(p.password), p.restrict === 'yes');
+        out.push({ name: `${baseName(it.name)}-protegido.pdf`, blob: pdfBlob(data) });
+      }
+      return out;
+    },
+  },
+  {
+    id: 'pdf.unlock',
+    label: { es: 'Quitar contraseña o restricciones de un PDF', en: 'Remove a PDF password or restrictions' },
+    description: { es: 'Quita el cifrado de un PDF si conoces su contraseña, o las restricciones (copiar, imprimir) si se abre sin ella.', en: 'Removes a PDF’s encryption if you know its password, or its restrictions (copy, print) if it opens without one.' },
+    accepts: ['pdf'], produces: 'pdf', mode: 'each', noFlow: true,
+    params: [{ key: 'password', type: 'text', secret: true, label: { es: 'Contraseña (déjala vacía si solo tiene restricciones)', en: 'Password (leave empty if it only has restrictions)' }, default: '' }],
+    async run(items, p) {
+      const out: Item[] = [];
+      for (const it of items) {
+        try { out.push({ name: `${baseName(it.name)}-desbloqueado.pdf`, blob: pdfBlob(await qpdfDecrypt(await buf(it.blob), String(p.password))) }); }
+        catch (e) { throw new Error(e instanceof QpdfError && e.kind === 'password' ? 'Contraseña incorrecta o falta / Wrong or missing password' : `No se pudo desbloquear / Could not unlock: ${(e as Error).message}`); }
       }
       return out;
     },

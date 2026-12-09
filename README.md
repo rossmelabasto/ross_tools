@@ -19,6 +19,8 @@ Herramientas web gratis que corren en el navegador: sin registro, tus archivos n
 | Add page numbers to a PDF | `/numerar-paginas-pdf` | `/en/add-page-numbers-pdf` |
 | Rotate all pages of a PDF | `/girar-pdf` | `/en/rotate-pdf` |
 | Delete pages from a PDF | `/eliminar-paginas-pdf` | `/en/delete-pdf-pages` |
+| Protect a PDF with a password (AES-256, via QPDF WASM) | `/proteger-pdf` | `/en/protect-pdf` |
+| Remove a PDF password or restrictions | `/desbloquear-pdf` | `/en/unlock-pdf` |
 | UUID v4 / v7 generator | `/generador-uuid` | `/en/uuid-generator` |
 | Secure password generator | `/generador-contrasenas` | `/en/password-generator` |
 | JWT decoder (header, payload, dates) | `/decodificar-jwt` | `/en/jwt-decoder` |

@@ -196,7 +196,7 @@ const T = {
     // El selector de "Agregar paso" solo ofrece lo que encaja con lo que produce el último paso
     const last = cur.steps.length ? opById(cur.steps[cur.steps.length - 1].op)!.produces : null;
     const sel = $<HTMLSelectElement>('add-op'); sel.replaceChildren();
-    for (const o of ops) { if (last && o.accepts !== 'any' && !o.accepts.includes(last)) continue; const opt = el('option', '', o.label[lang]); opt.value = o.id; sel.append(opt); }
+    for (const o of ops) { if (o.noFlow) continue; if (last && o.accepts !== 'any' && !o.accepts.includes(last)) continue; const opt = el('option', '', o.label[lang]); opt.value = o.id; sel.append(opt); }
     updateRunButton();
   }
 
