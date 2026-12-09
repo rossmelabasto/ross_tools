@@ -6,6 +6,7 @@ import { ui, prefix, type Lang } from '../i18n';
 import ToolCard from '../components/ToolCard.astro';
 import Icon from '../components/ui/Icon.astro';
 import SuggestCta from '../components/SuggestCta.astro';
+import { guides } from '../data/guides';
 
 interface Props { id: string; lang: Lang }
 const { id, lang } = Astro.props;
@@ -23,6 +24,11 @@ const crumbs = {
     { '@type': 'ListItem', position: 2, name: L.name, item: new URL(toolUrl(tool, lang), Astro.site).href },
   ],
 };
+const guide = guides[id]?.[lang];
+const guideLd = guide ? [
+  { '@context': 'https://schema.org', '@type': 'HowTo', name: L.name, step: guide.steps.map((text, i) => ({ '@type': 'HowToStep', position: i + 1, text })) },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: guide.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+] : [];
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
@@ -35,7 +41,7 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 ---
-<Base lang={lang} title={L.title.length + 18 <= 60 ? `${L.title} · Rossmel's Tools` : L.title} description={L.description} jsonLd={[jsonLd, crumbs]} ogImage={`/og/${id}-${lang}.jpg`} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
+<Base lang={lang} title={L.title.length + 18 <= 60 ? `${L.title} · Rossmel's Tools` : L.title} description={L.description} jsonLd={[jsonLd, crumbs, ...guideLd]} ogImage={`/og/${id}-${lang}.jpg`} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
   <nav class="mb-4 flex items-center gap-1.5 text-sm text-muted" aria-label={t.breadcrumbs}>
     <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> <Icon name="ChevronRight" size={14} /> <span>{categories[tool.category][lang]}</span>
   </nav>
@@ -47,6 +53,28 @@ const jsonLd = {
   <button id="pin" type="button" class="btn mt-3 py-1" data-id={id} data-on={t.unpin} data-off={t.pin} aria-pressed="false"><Icon name="Pin" size={16} /> <span>{t.pin}</span></button>
 
   <section class="mt-6"><slot /></section>
+
+  {guide && (
+    <section class="mt-12 max-w-3xl space-y-6" aria-labelledby="howto">
+      <div>
+        <h2 id="howto" class="mb-3 font-display text-xl font-semibold">{t.howTo}</h2>
+        <ol class="list-decimal space-y-1.5 pl-5 text-muted marker:font-semibold marker:text-accent-text">
+          {guide.steps.map((x) => <li>{x}</li>)}
+        </ol>
+      </div>
+      <div>
+        <h2 class="mb-3 font-display text-xl font-semibold">{t.faq}</h2>
+        <div class="space-y-2">
+          {guide.faq.map(([q, a]) => (
+            <details class="rounded-lg border border-line bg-bg-2 px-4 py-3">
+              <summary class="cursor-pointer font-medium">{q}</summary>
+              <p class="mt-2 text-sm text-muted">{a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
 
   <section class="mt-12 border-t border-line pt-6" aria-labelledby="related">
     <h2 id="related" class="mb-3 font-display text-xl font-semibold">{t.others}</h2>
