@@ -19,6 +19,10 @@ Herramientas web gratis que corren en el navegador: sin registro, tus archivos n
 | Add page numbers to a PDF | `/numerar-paginas-pdf` | `/en/add-page-numbers-pdf` |
 | Rotate all pages of a PDF | `/girar-pdf` | `/en/rotate-pdf` |
 | Delete pages from a PDF | `/eliminar-paginas-pdf` | `/en/delete-pdf-pages` |
+| UUID v4 / v7 generator | `/generador-uuid` | `/en/uuid-generator` |
+| Secure password generator | `/generador-contrasenas` | `/en/password-generator` |
+| JWT decoder (header, payload, dates) | `/decodificar-jwt` | `/en/jwt-decoder` |
+| CSV to JSON and JSON to CSV | `/csv-a-json` | `/en/csv-to-json` |
 | Giant full-screen text sign (shareable link) | `/cartel` | `/en/giant-text-sign` |
 | Word and character counter | `/contador-palabras` | `/en/word-counter` |
 | Case converter + text cleanup | `/convertir-texto` | `/en/text-case-converter` |
@@ -27,6 +31,10 @@ Herramientas web gratis que corren en el navegador: sin registro, tus archivos n
 | Base64 (UTF-8, URL-safe) | `/base64` | `/en/base64` |
 | URL encode/decode + parser | `/url` | `/en/url-encoder` |
 | Hash MD5/SHA-1/256/384/512 (text or file) | `/hash` | `/en/hash-generator` |
+
+## PWA
+
+The site is an installable PWA (manifest in `public/manifest*.webmanifest`, service worker in `public/sw.js`, icons from `scripts/build-icons.mjs`). Pages are network-first with an offline fallback; static files are cache-first. `/api/`, the Word to PDF pages and `/zeta/` are never intercepted.
 
 ## Stack
 

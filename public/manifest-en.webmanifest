@@ -1,0 +1,56 @@
+{
+ "id": "/en/",
+ "name": "Rossmel's Tools",
+ "short_name": "Rossmel Tools",
+ "description": "Free tools that run in your browser: PDF, images, Word to PDF, QR and more.",
+ "lang": "en",
+ "start_url": "/en/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#0a0a0a",
+ "theme_color": "#0a0a0a",
+ "categories": [
+  "utilities",
+  "productivity"
+ ],
+ "icons": [
+  {
+   "src": "/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-maskable-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Word to PDF",
+   "url": "/en/word-to-pdf/"
+  },
+  {
+   "name": "Merge PDF",
+   "url": "/en/merge-pdf/"
+  },
+  {
+   "name": "Flows",
+   "url": "/en/flows/"
+  }
+ ]
+}

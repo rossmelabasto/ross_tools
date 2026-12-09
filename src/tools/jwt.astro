@@ -1,0 +1,47 @@
+---
+import type { Lang } from '../i18n';
+import CopyButton from '../components/CopyButton.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { token: 'Token JWT', ph: 'Pega aquí el token (eyJ…)', header: 'Encabezado (header)', payload: 'Contenido (payload)', claims: 'Fechas del token', ch: 'Copiar encabezado', cp: 'Copiar contenido',
+    warn: 'Solo se decodifica: la firma NO se verifica, así que no uses esto para decidir si un token es de fiar. Un JWT no está cifrado: cualquiera con el token puede leer su contenido, no pegues tokens de producción en sitios que no conozcas (aquí no se envía a ningún lado).',
+    badParts: 'Un JWT tiene 3 partes separadas por puntos.', badDecode: 'No se pudo decodificar: revisa que el token esté completo.' },
+  en: { token: 'JWT token', ph: 'Paste the token here (eyJ…)', header: 'Header', payload: 'Payload', claims: 'Token dates', ch: 'Copy header', cp: 'Copy payload',
+    warn: 'This only decodes: the signature is NOT verified, so do not use it to decide whether a token can be trusted. A JWT is not encrypted: anyone with the token can read its contents, so do not paste production tokens into sites you do not know (here nothing is sent anywhere).',
+    badParts: 'A JWT has 3 parts separated by dots.', badDecode: 'Could not decode it: check that the token is complete.' },
+}[lang];
+---
+<div><label class="label" for="token">{T.token}</label><textarea id="token" class="field-mono min-h-28" spellcheck="false" placeholder={T.ph} data-parts={T.badParts} data-decode={T.badDecode}></textarea></div>
+<p id="status" class="mt-2 text-sm text-danger" role="status"></p>
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+  <div><label class="label" for="header">{T.header}</label><textarea id="header" class="field-mono min-h-40" readonly></textarea><div class="mt-2"><CopyButton target="header" label={T.ch} /></div></div>
+  <div><label class="label" for="payload">{T.payload}</label><textarea id="payload" class="field-mono min-h-40" readonly></textarea><div class="mt-2"><CopyButton target="payload" label={T.cp} /></div></div>
+</div>
+<div id="dates" class="mt-4 hidden"><h2 class="label">{T.claims}</h2><ul id="dates-list" class="space-y-1 text-sm"></ul></div>
+<p class="mt-6 flex max-w-2xl gap-2 rounded-lg border border-line p-3 text-xs text-muted">{T.warn}</p>
+<script>
+  import { jwtDecode } from '../lib/dev';
+  const en = document.documentElement.lang === 'en';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const tk = $<HTMLTextAreaElement>('token');
+  const N = en ? { exp: 'Expires', iat: 'Issued', nbf: 'Not valid before', expired: 'expired', valid: 'still valid' } : { exp: 'Expira', iat: 'Emitido', nbf: 'No válido antes de', expired: 'ya venció', valid: 'sigue vigente' };
+  const fmt = (s: number) => new Date(s * 1000).toLocaleString(en ? 'en-US' : 'es-BO', { dateStyle: 'full', timeStyle: 'medium' });
+  tk.addEventListener('input', () => {
+    const v = tk.value.trim(), st = $('status');
+    $<HTMLTextAreaElement>('header').value = ''; $<HTMLTextAreaElement>('payload').value = ''; $('dates').classList.add('hidden'); st.textContent = '';
+    if (!v) return;
+    try {
+      const j = jwtDecode(v);
+      $<HTMLTextAreaElement>('header').value = JSON.stringify(j.header, null, 2);
+      $<HTMLTextAreaElement>('payload').value = JSON.stringify(j.payload, null, 2);
+      const ul = $('dates-list'); ul.replaceChildren();
+      for (const k of ['exp', 'iat', 'nbf'] as const) {
+        const n = j.payload[k]; if (typeof n !== 'number') continue;
+        const li = document.createElement('li'); const gone = k === 'exp' ? ` (${n * 1000 < Date.now() ? N.expired : N.valid})` : '';
+        li.textContent = `${N[k]}: ${fmt(n)}${gone}`; ul.append(li);
+      }
+      $('dates').classList.toggle('hidden', !ul.children.length);
+    } catch (e) { st.textContent = (e as Error).message === 'parts' ? tk.dataset.parts! : tk.dataset.decode!; }
+  });
+</script>

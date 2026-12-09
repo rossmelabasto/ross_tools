@@ -16,3 +16,10 @@
 /en/word-to-pdf*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
+
+# El service worker y los manifiestos no deben quedarse en caché mucho tiempo (si no, las actualizaciones tardan en llegar)
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+/manifest*.webmanifest
+  Cache-Control: no-cache

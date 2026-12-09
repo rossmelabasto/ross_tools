@@ -1,0 +1,48 @@
+---
+import type { Lang } from '../i18n';
+import CopyButton from '../components/CopyButton.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { mode: 'Convertir', c2j: 'CSV a JSON', j2c: 'JSON a CSV', delim: 'Separador', comma: 'Coma ( , )', semi: 'Punto y coma ( ; )', tab: 'Tabulador', pipe: 'Barra ( | )', header: 'La primera fila son los nombres de columna',
+    input: 'Entrada', output: 'Resultado', copy: 'Copiar resultado', download: 'Descargar', sample: 'id,nombre,ciudad\n1,Ana,Cochabamba\n2,"Luis, el grande",La Paz',
+    note: 'Entiende campos entre comillas, comillas escapadas ("") y saltos de línea dentro de un campo. El separador de Excel en español suele ser punto y coma.', badJson: 'JSON no válido:' },
+  en: { mode: 'Convert', c2j: 'CSV to JSON', j2c: 'JSON to CSV', delim: 'Delimiter', comma: 'Comma ( , )', semi: 'Semicolon ( ; )', tab: 'Tab', pipe: 'Pipe ( | )', header: 'First row holds the column names',
+    input: 'Input', output: 'Result', copy: 'Copy result', download: 'Download', sample: 'id,name,city\n1,Ana,Cochabamba\n2,"Luis, the great",La Paz',
+    note: 'It understands quoted fields, escaped quotes ("") and line breaks inside a field. The Excel delimiter in some locales is a semicolon.', badJson: 'Invalid JSON:' },
+}[lang];
+---
+<div class="flex flex-wrap items-end gap-3">
+  <div><label class="label" for="mode">{T.mode}</label><div class="select-wrap"><select id="mode" class="field"><option value="c2j">{T.c2j}</option><option value="j2c">{T.j2c}</option></select></div></div>
+  <div><label class="label" for="delim">{T.delim}</label><div class="select-wrap"><select id="delim" class="field"><option value=",">{T.comma}</option><option value=";">{T.semi}</option><option value="&#9;">{T.tab}</option><option value="|">{T.pipe}</option></select></div></div>
+  <label class="flex cursor-pointer items-center gap-2 pb-2 text-sm"><input id="header" type="checkbox" class="switch" checked /> {T.header}</label>
+</div>
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+  <div><label class="label" for="in">{T.input}</label><textarea id="in" class="field-mono min-h-64" spellcheck="false">{T.sample}</textarea></div>
+  <div><label class="label" for="out">{T.output}</label><textarea id="out" class="field-mono min-h-64" readonly spellcheck="false"></textarea></div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-3">
+  <CopyButton target="out" label={T.copy} />
+  <button id="dl" type="button" class="btn"><Icon name="Download" size={16} /> {T.download}</button>
+  <span id="status" class="text-sm text-danger" role="status" data-bad={T.badJson}></span>
+</div>
+<p class="mt-6 max-w-2xl text-sm text-muted">{T.note}</p>
+<script>
+  import { csvToJson, jsonToCsv } from '../lib/dev';
+  import { downloadBlob } from '../lib/files';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const inp = $<HTMLTextAreaElement>('in'), out = $<HTMLTextAreaElement>('out'), st = $('status');
+  let last = ''; // último resultado válido, para pasarlo a la entrada al cambiar de sentido
+  const run = () => {
+    st.textContent = ''; const d = $<HTMLSelectElement>('delim').value, c2j = $<HTMLSelectElement>('mode').value === 'c2j';
+    try { out.value = c2j ? JSON.stringify(csvToJson(inp.value, d, $<HTMLInputElement>('header').checked), null, 2) : jsonToCsv(JSON.parse(inp.value), d); last = out.value; }
+    catch (e) { out.value = ''; st.textContent = `${st.dataset.bad} ${(e as Error).message}`; }
+  };
+  ['input', 'change'].forEach((ev) => document.querySelectorAll('#mode,#delim,#header,#in').forEach((el) => el.addEventListener(ev, run)));
+  $('mode').addEventListener('change', () => { // al cambiar de sentido, el resultado anterior pasa a ser la entrada
+    if (last) { inp.value = last; run(); }
+  });
+  $('dl').addEventListener('click', () => { const json = $<HTMLSelectElement>('mode').value === 'c2j'; if (out.value) downloadBlob(new Blob([out.value], { type: json ? 'application/json' : 'text/csv' }), json ? 'datos.json' : 'datos.csv'); });
+  run();
+</script>

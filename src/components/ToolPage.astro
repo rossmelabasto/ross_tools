@@ -20,13 +20,17 @@ import imagesToPdf from '../tools/images-to-pdf.astro';
 import pdfToImages from '../tools/pdf-to-images.astro';
 import office from '../tools/office.astro';
 import flows from '../tools/flows.astro';
+import uuid from '../tools/uuid.astro';
+import password from '../tools/password.astro';
+import jwt from '../tools/jwt.astro';
+import csv_json from '../tools/csv-json.astro';
 import pdf_compress from '../tools/pdf-compress.astro';
 import pdf_watermark from '../tools/pdf-watermark.astro';
 import pdf_numbers from '../tools/pdf-numbers.astro';
 import pdf_rotate from '../tools/pdf-rotate.astro';
 import pdf_delete from '../tools/pdf-delete.astro';
 
-const components = { qr, images, editor, 'pdf-merge': pdfMerge, 'pdf-organize': pdfOrganize, 'pdf-chapters': pdfChapters, 'images-to-pdf': imagesToPdf, 'pdf-to-images': pdfToImages, office, sign, counter, convert, diff, json, base64, url, hash, flows, 'pdf-compress': pdf_compress, 'pdf-watermark': pdf_watermark, 'pdf-numbers': pdf_numbers, 'pdf-rotate': pdf_rotate, 'pdf-delete': pdf_delete };
+const components = { qr, images, editor, 'pdf-merge': pdfMerge, 'pdf-organize': pdfOrganize, 'pdf-chapters': pdfChapters, 'images-to-pdf': imagesToPdf, 'pdf-to-images': pdfToImages, office, sign, counter, convert, diff, json, base64, url, hash, flows, 'uuid': uuid, 'password': password, 'jwt': jwt, 'csv-json': csv_json, 'pdf-compress': pdf_compress, 'pdf-watermark': pdf_watermark, 'pdf-numbers': pdf_numbers, 'pdf-rotate': pdf_rotate, 'pdf-delete': pdf_delete };
 interface Props { id: keyof typeof components | string; lang: Lang }
 const { id, lang } = Astro.props;
 const Component = components[id as keyof typeof components];

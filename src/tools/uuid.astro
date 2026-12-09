@@ -1,0 +1,31 @@
+---
+import type { Lang } from '../i18n';
+import CopyButton from '../components/CopyButton.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { ver: 'Versión', v4: 'v4 (aleatorio)', v7: 'v7 (ordenado por fecha)', count: 'Cantidad', gen: 'Generar', out: 'UUID generados', copy: 'Copiar todo',
+    note: 'v4 es 100 % aleatorio y es el más usado. v7 empieza con la hora en milisegundos, así los IDs se ordenan por creación (útil como clave en bases de datos). Se generan con la aleatoriedad criptográfica de tu navegador.' },
+  en: { ver: 'Version', v4: 'v4 (random)', v7: 'v7 (time-ordered)', count: 'Count', gen: 'Generate', out: 'Generated UUIDs', copy: 'Copy all',
+    note: 'v4 is fully random and the most common. v7 starts with the time in milliseconds, so IDs sort by creation (handy as a database key). They are generated with your browser’s cryptographic randomness.' },
+}[lang];
+---
+<div class="flex flex-wrap items-end gap-3">
+  <div><label class="label" for="ver">{T.ver}</label><div class="select-wrap"><select id="ver" class="field"><option value="4">{T.v4}</option><option value="7">{T.v7}</option></select></div></div>
+  <div><label class="label" for="count">{T.count}</label><input id="count" type="number" min="1" max="100" value="5" class="field w-28" inputmode="numeric" /></div>
+  <button id="gen" type="button" class="btn-primary"><Icon name="RefreshCw" size={16} /> {T.gen}</button>
+  <CopyButton target="out" label={T.copy} />
+</div>
+<div class="mt-4"><label class="label" for="out">{T.out}</label><textarea id="out" class="field-mono min-h-48" readonly spellcheck="false"></textarea></div>
+<p class="mt-6 max-w-2xl text-sm text-muted">{T.note}</p>
+<script>
+  import { uuidV4, uuidV7 } from '../lib/dev';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const gen = () => {
+    const n = Math.max(1, Math.min(100, Number($<HTMLInputElement>('count').value) || 1));
+    const f = $<HTMLSelectElement>('ver').value === '7' ? uuidV7 : uuidV4;
+    $<HTMLTextAreaElement>('out').value = Array.from({ length: n }, () => f()).join('\n');
+  };
+  $('gen').addEventListener('click', gen); $('ver').addEventListener('change', gen); gen();
+</script>

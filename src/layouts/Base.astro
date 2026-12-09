@@ -54,6 +54,9 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href={lang === 'es' ? '/manifest.webmanifest' : '/manifest-en.webmanifest'} />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rossmel Tools" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
@@ -96,12 +99,19 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       <div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-muted">
         <p>{t.footer}</p>
         <p>
-          <a class="underline hover:text-accent-text" href={suggestPath[lang]}>{t.suggestBtn}</a>{' · '}{t.madeBy} <a class="underline hover:text-accent-text" href="https://portfolio.rossmel.com">Rossmel</a>{' · '}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools">{t.openSource}</a>
+          <button id="install" type="button" hidden class="underline hover:text-accent-text">{t.install}</button><span id="install-sep" hidden>{' · '}</span><a class="underline hover:text-accent-text" href={suggestPath[lang]}>{t.suggestBtn}</a>{' · '}{t.madeBy} <a class="underline hover:text-accent-text" href="https://portfolio.rossmel.com">Rossmel</a>{' · '}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools">{t.openSource}</a>
         </p>
       </div>
     </footer>
     <script>
       import '../components/copy-handler';
+      // PWA: registra el service worker y muestra «Instalar app» cuando el navegador lo permite
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+      let deferred: any = null;
+      const btn = document.getElementById('install')!, sep = document.getElementById('install-sep')!;
+      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; btn.hidden = false; sep.hidden = false; });
+      btn.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; btn.hidden = true; sep.hidden = true; });
+      window.addEventListener('appinstalled', () => { btn.hidden = true; sep.hidden = true; });
       document.getElementById('theme-toggle')?.addEventListener('click', () => {
         const root = document.documentElement;
         const next = root.dataset.theme === 'light' ? 'dark' : 'light';
