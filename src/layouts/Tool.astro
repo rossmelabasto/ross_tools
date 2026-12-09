@@ -16,6 +16,13 @@ const related = tools.filter((x) => x.category === tool.category && x.id !== id)
 const others = tools.filter((x) => x.category !== tool.category).slice(0, Math.max(0, 4 - related.length));
 
 // Datos estructurados: le dicen a Google que es una app web gratuita
+const crumbs = {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t.home, item: new URL(`${prefix(lang)}/`, Astro.site).href },
+    { '@type': 'ListItem', position: 2, name: L.name, item: new URL(toolUrl(tool, lang), Astro.site).href },
+  ],
+};
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
@@ -28,7 +35,7 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 ---
-<Base lang={lang} title={`${L.title} · Rossmel's Tools`} description={L.description} jsonLd={jsonLd} ogImage={`/og/${id}-${lang}.jpg`} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
+<Base lang={lang} title={L.title.length + 18 <= 60 ? `${L.title} · Rossmel's Tools` : L.title} description={L.description} jsonLd={[jsonLd, crumbs]} ogImage={`/og/${id}-${lang}.jpg`} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
   <nav class="mb-4 flex items-center gap-1.5 text-sm text-muted" aria-label={t.breadcrumbs}>
     <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> <Icon name="ChevronRight" size={14} /> <span>{categories[tool.category][lang]}</span>
   </nav>

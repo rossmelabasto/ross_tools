@@ -10,7 +10,7 @@ interface Props {
   /** Ruta de esta misma página en el otro idioma (para hreflang y el botón de idioma) */
   altPath: string;
   /** JSON-LD extra (por ejemplo, WebApplication de una herramienta) */
-  jsonLd?: Record<string, unknown>;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   noindex?: boolean;
   /** Imagen al compartir (1200×630, generada con `npm run og`); por defecto la general del idioma */
   ogImage?: string;

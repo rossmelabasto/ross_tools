@@ -9,13 +9,18 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = ui[lang];
 const order = Object.keys(categories) as Category[];
+// Datos estructurados de la portada: el sitio y la lista de herramientas (ayuda a Google a entender qué ofrece)
+const siteLd = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: "Rossmel's Tools", url: new URL(lang === 'es' ? '/' : '/en/', Astro.site).href, inLanguage: lang, publisher: { '@type': 'Person', name: 'Rossmel', url: 'https://portfolio.rossmel.com' } },
+  { '@context': 'https://schema.org', '@type': 'ItemList', name: ui[lang].indexH1, itemListElement: tools.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x[lang].name, url: new URL(toolUrl(x, lang), Astro.site).href })) },
+];
 const D = lang === 'en'
   ? { drop: 'Drop a file here', dropSub: 'We detect what it is and suggest tools. It never leaves your device.', choose: 'or choose files', detected: 'Detected', suggest: 'Tools for this', none: 'No tool for this file type yet.', pinned: 'Pinned', recent: 'Recent', clear: 'Clear' }
   : { drop: 'Suelta un archivo aquí', dropSub: 'Detectamos qué es y te sugerimos herramientas. No sale de tu equipo.', choose: 'o elige archivos', detected: 'Detectado', suggest: 'Herramientas para esto', none: 'Aún no hay herramienta para este tipo de archivo.', pinned: 'Fijadas', recent: 'Recientes', clear: 'Limpiar' };
 // Catálogo mínimo para el script del navegador (qué acepta cada herramienta y a dónde apunta)
 const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: toolUrl(x, lang), name: x[lang].name, desc: x[lang].description, icon: x.icon }));
 ---
-<Base lang={lang} title={t.indexTitle} description={t.indexDesc} altPath={lang === 'es' ? '/en/' : '/'}>
+<Base lang={lang} title={t.indexTitle} description={t.indexDesc} jsonLd={siteLd} altPath={lang === 'es' ? '/en/' : '/'}>
   <h1 class="font-display text-3xl font-bold sm:text-5xl">{t.indexH1}<span class="text-accent-text">.</span></h1>
   <p class="mt-2 max-w-2xl text-muted">{t.indexLead}</p>
 
