@@ -1,7 +1,9 @@
+import { isNative, nativeSave } from './native';
 // Utilidades de archivos compartidas por las herramientas de PDF e imágenes.
 
 /** Descarga un Blob con un nombre: crea un enlace temporal y lo libera después */
 export function downloadBlob(blob: Blob, name: string) {
+  if (isNative()) { void nativeSave(blob, name); return; } // en la app Android no hay descargas de blob: se comparte
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;

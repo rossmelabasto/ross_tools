@@ -105,9 +105,11 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       </div>
     </footer>
     <script>
+      import { interceptDownloads, isNative } from '../lib/native';
+      interceptDownloads(); // app Android: los <a download> con blob se comparten
       import '../components/copy-handler';
       // PWA: registra el service worker y muestra «Instalar app» cuando el navegador lo permite
-      if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative()) navigator.serviceWorker.register('/sw.js').catch(() => {});
       let deferred: any = null;
       const btn = document.getElementById('install')!, sep = document.getElementById('install-sep')!;
       window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; btn.hidden = false; sep.hidden = false; });
