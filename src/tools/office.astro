@@ -45,9 +45,9 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
   const form = $<HTMLFormElement>('office'), input = $<HTMLInputElement>('file'), status = $('status'), btn = $<HTMLButtonElement>('convert');
   let online = false;
   const local = canLocal();
-  if (!local) { // respaldo: servidor propio con Turnstile (Safari y navegadores sin aislamiento)
+  if (!local && !isNative()) { // respaldo: servidor propio con Turnstile (Safari y navegadores sin aislamiento)
     const t = document.createElement('script'); t.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; t.async = true; document.head.append(t);
-  } else {
+  } else if (local) {
     document.querySelector('.cf-turnstile')?.remove();
     $('dot').className = 'size-2 rounded-full bg-success';
     $('server-text').textContent = en ? 'Converts in your browser (first time downloads ~35 MB)' : 'Convierte en tu navegador (la primera vez baja ~35 MB)';
@@ -57,6 +57,7 @@ const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbFnk9p7
   // ¿Está prendido el servidor? (la respuesta se cachea 30 s en Cloudflare)
   // App Android: el WebView no puede aislarse (no hay conversión local) y el servidor no es alcanzable desde la app empaquetada
   if (!local && isNative()) {
+    document.querySelector('.cf-turnstile')?.remove();
     $('dot').className = 'size-2 rounded-full bg-danger';
     $('server-text').textContent = en ? 'Not available in the app: open tools.rossmel.com in Chrome to convert Word, Excel or PowerPoint.' : 'No disponible en la app: abre tools.rossmel.com en Chrome para convertir Word, Excel o PowerPoint.';
     document.getElementById('notice')?.remove();

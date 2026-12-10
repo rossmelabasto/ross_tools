@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.17.1
+
+### Corregido
+
+- **App de Android: navegación.** Los enlaces a las herramientas y el cambio de idioma abrían la portada, porque el servidor local de la app no resuelve carpetas; ahora abren la página correcta.
+- Word a PDF ya no carga la verificación de humano dentro de la app.
+- Compartir dos veces seguidas ya no da error.
+
 ## 0.17.0
 
 ### Nuevo

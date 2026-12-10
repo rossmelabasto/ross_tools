@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.1
+
+### Fixed
+
+- **Android app: navigation.** Links to tools and the language switch opened the home page, because the app's local server doesn't resolve folders; they now open the right page.
+- Word to PDF no longer loads the human check inside the app.
+- Sharing twice in a row no longer raises an error.
+
 ## 0.17.0
 
 ### New

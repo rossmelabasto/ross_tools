@@ -80,6 +80,7 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
   @media (prefers-reduced-motion: reduce) { .chip-in { animation: none; opacity: 1; } #drop-zone.dragover { transform: none; } }
 </style>
 <script>
+  import { appPath } from '../lib/native';
   import { detectKind } from '../lib/kinds';
   import { putInbox } from '../lib/inbox';
   import { getPins, getRecent } from '../lib/prefs';
@@ -120,7 +121,7 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
       b.style.animationDelay = `${150 + i * 70}ms`;
       b.innerHTML = '<span class="flex items-center justify-between gap-2"><span class="font-semibold"></span><span class="text-accent-text transition group-hover:translate-x-1" aria-hidden="true">→</span></span><span class="mt-1 block text-sm text-muted"></span>';
       (b.firstElementChild!.children[0] as HTMLElement).textContent = m.name; b.children[1].textContent = m.desc;
-      b.addEventListener('click', async () => { b.classList.add('opacity-60'); await putInbox(files); location.href = m.url; });
+      b.addEventListener('click', async () => { b.classList.add('opacity-60'); await putInbox(files); location.href = appPath(m.url); });
       li.append(b); ul.append(li);
     });
     document.getElementById('drop-result')!.classList.remove('hidden');

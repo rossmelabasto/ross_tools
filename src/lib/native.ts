@@ -59,3 +59,28 @@ export async function checkUpdate(): Promise<void> {
     document.body.append(bar);
   } catch { /* sin conexión: no pasa nada */ }
 }
+
+/**
+ * El servidor local de Capacitor no resuelve «/ruta/» a «/ruta/index.html»: devuelve la portada (modo SPA). Como el sitio es
+ * multipágina, dentro de la app hay que pedir el index.html explícito. `appPath` lo añade; `interceptNavigation` lo aplica a
+ * todos los enlaces internos (herramientas, cambio de idioma, tarjetas) sin tocar el sitio web.
+ */
+export const appPath = (path: string): string => {
+  if (!isNative() || !path.startsWith('/')) return path;
+  const [base, rest] = [path.split(/[?#]/)[0], path.slice(path.split(/[?#]/)[0].length)];
+  if (base === '/' || /\.[a-z0-9]+$/i.test(base)) return path; // la raíz y los archivos con extensión ya se sirven bien
+  return base.replace(/\/?$/, '/index.html') + rest;
+};
+
+export function interceptNavigation(): void {
+  if (!isNative()) return;
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return;
+    const a = (e.target as HTMLElement).closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self') || a.origin !== location.origin) return;
+    const next = appPath(a.pathname) + a.search + a.hash;
+    if (next === a.pathname + a.search + a.hash) return;
+    e.preventDefault();
+    location.href = next;
+  });
+}

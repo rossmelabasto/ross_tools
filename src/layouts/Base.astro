@@ -106,8 +106,8 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       </div>
     </footer>
     <script>
-      import { interceptDownloads, isNative, checkUpdate } from '../lib/native';
-      interceptDownloads(); checkUpdate(); // app Android: los <a download> con blob se comparten
+      import { interceptDownloads, interceptNavigation, isNative, checkUpdate } from '../lib/native';
+      interceptDownloads(); interceptNavigation(); checkUpdate(); // app Android: los <a download> con blob se comparten
       import '../components/copy-handler';
       // PWA: registra el service worker y muestra «Instalar app» cuando el navegador lo permite
       if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative()) navigator.serviceWorker.register('/sw.js').catch(() => {});
