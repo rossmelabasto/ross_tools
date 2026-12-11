@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.18.0
+
+### Nuevo
+
+- **Compartir archivos con la app.** En Android, Rossmel's Tools aparece en la hoja «Compartir» de otras apps (Archivos, galería, WhatsApp…) para PDF, imágenes, Word, Excel, PowerPoint, OpenDocument y ZIP. El archivo se abre en la portada con sus herramientas sugeridas, como si lo hubieras soltado ahí.
+- **Logo nuevo:** una llave de boca abierta, lima sobre negro, para la web, la PWA y el lanzador de Android (que aún tenía el ícono por defecto de Capacitor).
+
 ## 0.17.1
 
 ### Corregido

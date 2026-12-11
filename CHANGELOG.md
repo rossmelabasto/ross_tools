@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0
+
+### New
+
+- **Share files to the app.** On Android, Rossmel's Tools now appears in the Share sheet of other apps (Files, gallery, WhatsApp…) for PDFs, images, Word, Excel, PowerPoint, OpenDocument and ZIP. The file opens on the home page with its suggested tools, as if you had dropped it there.
+- **New logo:** an open-end wrench in lime on black, for the site, the PWA and the Android launcher (which still had Capacitor's default icon).
+
 ## 0.17.1
 
 ### Fixed
