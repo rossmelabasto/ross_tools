@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ShareTargetPlugin.class); // destino de «Compartir» de otras apps
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

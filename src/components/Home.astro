@@ -82,7 +82,7 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
 <script>
   import { appPath } from '../lib/native';
   import { detectKind } from '../lib/kinds';
-  import { putInbox } from '../lib/inbox';
+  import { putInbox, takeInbox } from '../lib/inbox';
   import { getPins, getRecent } from '../lib/prefs';
 
   // Zona de soltar: detecta el tipo por los primeros bytes y sugiere herramientas que lo aceptan.
@@ -128,6 +128,8 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
     document.getElementById('drop-result')!.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   const lang = () => document.documentElement.lang;
+  // Archivos que llegaron desde «Compartir» de otra app (app Android): se muestran como si se hubieran soltado aquí
+  if (new URLSearchParams(location.search).has('shared')) takeInbox().then((f) => { history.replaceState(null, '', location.pathname); handle(f); });
   dropInput.addEventListener('change', () => { handle([...(dropInput.files ?? [])]); dropInput.value = ''; });
   ['dragenter', 'dragover'].forEach((e) => zone.addEventListener(e, () => zone.classList.add('dragover')));
   ['dragleave', 'drop'].forEach((e) => zone.addEventListener(e, () => zone.classList.remove('dragover')));
