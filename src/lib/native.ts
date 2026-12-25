@@ -84,3 +84,25 @@ export function interceptNavigation(): void {
     location.href = next;
   });
 }
+
+/**
+ * Destino de «Compartir» (ver ShareTargetPlugin.java): cuando otra app comparte un archivo con la app, Android avisa con el
+ * evento «shared» y una lista de archivos ya copiados a la caché. Se leen con fetch (convertFileSrc), se dejan en la bandeja
+ * de entrada (la misma que usa la zona de soltar) y se abre la portada con ?shared=1, que los muestra con sus herramientas.
+ */
+export async function initShareTarget(): Promise<void> {
+  if (!isNative()) return;
+  const { registerPlugin, Capacitor } = await import('@capacitor/core');
+  const { putInbox } = await import('./inbox');
+  const ShareTarget = registerPlugin<{ addListener: (e: string, cb: (d: { files: { name: string; type: string; path: string }[] }) => void) => Promise<unknown> }>('ShareTarget');
+  await ShareTarget.addListener('shared', async ({ files }) => {
+    try {
+      const got = await Promise.all(files.map(async (f) => {
+        const blob = await (await fetch(Capacitor.convertFileSrc('file://' + f.path))).blob();
+        return new File([blob], f.name, { type: f.type || blob.type });
+      }));
+      await putInbox(got);
+      location.href = '/?shared=1';
+    } catch (err) { console.error(err); }
+  });
+}
