@@ -1,4 +1,4 @@
-// Service worker de Rossmel's Tools: hace la app instalable y deja que funcione sin conexión.
+// Service worker de Ross Tools: hace la app instalable y deja que funcione sin conexión.
 //  - Páginas (navegación): primero la red (siempre fresca); si no hay conexión, la última copia guardada.
 //  - Archivos estáticos (/_astro/*, íconos, fuentes de marca): primero la copia guardada y se actualiza en segundo plano.
 //  - NO toca /api/, las páginas de Word a PDF (necesitan sus cabeceras de aislamiento) ni el motor de la CDN de ZetaOffice.

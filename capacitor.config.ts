@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // los archivos están dentro del APK, y se actualiza publicando un APK nuevo.
 const config: CapacitorConfig = {
   appId: 'com.rossmel.tools',
-  appName: "Rossmel's Tools",
+  appName: "Ross Tools",
   webDir: 'dist',
   android: { backgroundColor: '#0a0a0a' },
 };

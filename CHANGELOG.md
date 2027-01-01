@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0
+
+### Changed
+
+- **New name: Ross Tools** (it was "Rossmel's Tools"). Updated in the site header, page titles, the PWA, the structured data and the Android app name. The address, `tools.rossmel.com`, stays the same.
+
 ## 0.18.0
 
 ### New

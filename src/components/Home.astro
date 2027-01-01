@@ -11,7 +11,7 @@ const t = ui[lang];
 const order = Object.keys(categories) as Category[];
 // Datos estructurados de la portada: el sitio y la lista de herramientas (ayuda a Google a entender qué ofrece)
 const siteLd = [
-  { '@context': 'https://schema.org', '@type': 'WebSite', name: "Rossmel's Tools", url: new URL(lang === 'es' ? '/' : '/en/', Astro.site).href, inLanguage: lang, publisher: { '@type': 'Person', name: 'Rossmel', url: 'https://portfolio.rossmel.com' } },
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: "Ross Tools", url: new URL(lang === 'es' ? '/' : '/en/', Astro.site).href, inLanguage: lang, publisher: { '@type': 'Person', name: 'Rossmel', url: 'https://portfolio.rossmel.com' } },
   { '@context': 'https://schema.org', '@type': 'ItemList', name: ui[lang].indexH1, itemListElement: tools.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x[lang].name, url: new URL(toolUrl(x, lang), Astro.site).href })) },
 ];
 const D = lang === 'en'
