@@ -1,0 +1,57 @@
+---
+import type { Lang } from '../i18n';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { src: 'Markdown', view: 'Vista previa', copyHtml: 'Copiar HTML', copied: 'Copiado', dl: 'Descargar .html', sample: '# Título\n\nUn párrafo con **negrita**, *cursiva* y un [enlace](https://tools.rossmel.com).\n\n- Primera cosa\n- Segunda cosa\n\n```js\nconsole.log("hola");\n```\n\n> Una cita.\n\n| Columna | Valor |\n|---|---|\n| A | 1 |\n| B | 2 |\n',
+    note: 'El HTML que escribas dentro del Markdown se muestra como texto y los enlaces peligrosos (javascript:) se quitan.' },
+  en: { src: 'Markdown', view: 'Preview', copyHtml: 'Copy HTML', copied: 'Copied', dl: 'Download .html', sample: '# Title\n\nA paragraph with **bold**, *italic* and a [link](https://tools.rossmel.com).\n\n- First thing\n- Second thing\n\n```js\nconsole.log("hello");\n```\n\n> A quote.\n\n| Column | Value |\n|---|---|\n| A | 1 |\n| B | 2 |\n',
+    note: 'Any HTML you write inside the Markdown is shown as text, and dangerous links (javascript:) are removed.' },
+}[lang];
+---
+<div class="grid gap-4 lg:grid-cols-2">
+  <div><label class="label" for="src">{T.src}</label><textarea id="src" class="field min-h-96 font-mono text-sm" spellcheck="false">{T.sample}</textarea></div>
+  <div><span class="label" id="view-l">{T.view}</span><div id="view" role="region" aria-labelledby="view-l" class="md min-h-96 overflow-auto rounded-xl border border-line bg-bg-2 p-4"></div></div>
+</div>
+<div class="mt-4 flex flex-wrap gap-2">
+  <button id="copy" type="button" class="btn-primary"><Icon name="Copy" size={16} /> <span>{T.copyHtml}</span></button>
+  <button id="dl" type="button" class="btn"><Icon name="Download" size={16} /> {T.dl}</button>
+</div>
+<p class="mt-3 max-w-2xl text-sm text-muted">{T.note}</p>
+
+<style is:global>
+  .md > :first-child { margin-top: 0 } .md > :last-child { margin-bottom: 0 }
+  .md h1, .md h2, .md h3 { font-family: var(--font-display, inherit); font-weight: 700; margin: 1.2em 0 .4em; line-height: 1.2 }
+  .md h1 { font-size: 1.7rem } .md h2 { font-size: 1.4rem } .md h3 { font-size: 1.15rem }
+  .md p, .md ul, .md ol, .md pre, .md blockquote, .md table { margin: .7em 0 }
+  .md ul { list-style: disc; padding-left: 1.4em } .md ol { list-style: decimal; padding-left: 1.4em }
+  .md a { color: var(--color-accent-text, inherit); text-decoration: underline }
+  .md code { font-family: ui-monospace, monospace; font-size: .9em; background: rgb(128 128 128 / .18); padding: .1em .3em; border-radius: .3em }
+  .md pre { background: rgb(128 128 128 / .15); padding: .8em; border-radius: .6em; overflow: auto } .md pre code { background: none; padding: 0 }
+  .md blockquote { border-left: 3px solid var(--color-accent, currentColor); padding-left: .9em; opacity: .85 }
+  .md table { border-collapse: collapse } .md th, .md td { border: 1px solid rgb(128 128 128 / .4); padding: .35em .7em } .md th { background: rgb(128 128 128 / .15) }
+  .md img { max-width: 100%; height: auto } .md hr { border: 0; border-top: 1px solid rgb(128 128 128 / .4); margin: 1em 0 }
+</style>
+<script>
+  import { Marked, type Tokens } from 'marked';
+  import { downloadBlob } from '../lib/files';
+  const en = document.documentElement.lang === 'en', L = en ? ['Copy HTML', 'Copied'] : ['Copiar HTML', 'Copiado'];
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const safeUrl = (u: string) => (/^(https?:|mailto:|#|\/|\.)/i.test(u.trim()) ? u : '');
+  // El HTML crudo se escapa (se ve como texto) y solo se permiten enlaces e imágenes de esquemas seguros
+  const marked = new Marked({ gfm: true, breaks: false, renderer: {
+    html: ({ text }: Tokens.HTML | Tokens.Tag) => esc(text),
+    link({ href, title, tokens }: Tokens.Link) { const u = safeUrl(href); const inner = this.parser.parseInline(tokens); return u ? `<a href="${esc(u)}"${title ? ` title="${esc(title)}"` : ''} rel="noopener noreferrer" target="_blank">${inner}</a>` : inner; },
+    image({ href, title, text }: Tokens.Image) { const u = safeUrl(href); return u ? `<img src="${esc(u)}" alt="${esc(text)}"${title ? ` title="${esc(title)}"` : ''}>` : esc(text); },
+  } });
+  const src = document.getElementById('src') as HTMLTextAreaElement, view = document.getElementById('view')!;
+  let html = '';
+  const render = () => { html = marked.parse(src.value, { async: false }) as string; view.innerHTML = html; };
+  src.addEventListener('input', render); render();
+  document.getElementById('copy')!.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(html);
+    const s = document.querySelector('#copy span')!; s.textContent = L[1]; setTimeout(() => (s.textContent = L[0]), 1500);
+  });
+  document.getElementById('dl')!.addEventListener('click', () => downloadBlob(new Blob([`<!doctype html>\n<html lang="${en ? 'en' : 'es'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Markdown</title></head>\n<body>\n${html}\n</body></html>\n`], { type: 'text/html;charset=utf-8' }), 'markdown.html'));
+</script>

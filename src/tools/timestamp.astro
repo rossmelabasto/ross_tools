@@ -1,0 +1,53 @@
+---
+import type { Lang } from '../i18n';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { input: 'Timestamp o fecha', ph: '1700000000, 1700000000000 o 2027-01-01 12:00', now: 'Ahora', zone: 'Zona horaria', local: 'La de tu equipo', invalid: 'No reconozco ese valor. Prueba con segundos o milisegundos de Unix, o una fecha como 2027-01-01T12:00:00Z.',
+    rows: ['Unix (segundos)', 'Unix (milisegundos)', 'ISO 8601 (UTC)', 'UTC', 'Hora local', 'En la zona elegida', 'Relativo'], copy: 'Copiar', copied: 'Copiado',
+    note: 'Si escribes una fecha sin zona (por ejemplo 2027-01-01 12:00) se toma como hora de tu equipo; con Z o +00:00 se toma como indica. Los números de 10 dígitos se leen como segundos y los de 13 como milisegundos.' },
+  en: { input: 'Timestamp or date', ph: '1700000000, 1700000000000 or 2027-01-01 12:00', now: 'Now', zone: 'Time zone', local: 'Your device', invalid: 'I do not recognize that value. Try Unix seconds or milliseconds, or a date like 2027-01-01T12:00:00Z.',
+    rows: ['Unix (seconds)', 'Unix (milliseconds)', 'ISO 8601 (UTC)', 'UTC', 'Local time', 'In the chosen zone', 'Relative'], copy: 'Copy', copied: 'Copied',
+    note: 'A date with no zone (for example 2027-01-01 12:00) is taken as your device time; with Z or +00:00 it is taken as stated. 10-digit numbers are read as seconds and 13-digit ones as milliseconds.' },
+}[lang];
+const zones = ['UTC', 'America/La_Paz', 'America/Bogota', 'America/Lima', 'America/Mexico_City', 'America/Argentina/Buenos_Aires', 'America/Santiago', 'America/New_York', 'America/Los_Angeles', 'Europe/Madrid', 'Europe/London', 'Asia/Tokyo', 'Asia/Kolkata', 'Australia/Sydney'];
+---
+<div class="grid gap-3 sm:grid-cols-[1fr_auto]">
+  <div><label class="label" for="input">{T.input}</label><input id="input" class="field font-mono" placeholder={T.ph} autocomplete="off" /></div>
+  <div class="flex items-end"><button id="now" type="button" class="btn"><Icon name="Clock" size={16} /> {T.now}</button></div>
+</div>
+<div class="mt-3 max-w-sm"><label class="label" for="zone">{T.zone}</label>
+  <div class="select-wrap"><select id="zone" class="field"><option value="">{T.local}</option>{zones.map((z) => <option value={z}>{z}</option>)}</select></div></div>
+<p id="warn" class="mt-3 hidden rounded-lg border border-danger/50 p-3 text-sm text-danger" role="status">{T.invalid}</p>
+<dl id="rows" class="mt-4 grid gap-2">
+  {T.rows.map((r, i) => (
+    <div class="card flex flex-wrap items-center gap-3 p-3"><dt class="w-44 shrink-0 text-sm text-muted">{r}</dt><dd id={`r${i}`} class="min-w-0 flex-1 break-all font-mono text-sm">—</dd>
+      <button type="button" class="btn py-1 text-xs" data-copy={`r${i}`}>{T.copy}</button></div>
+  ))}
+</dl>
+<p class="mt-4 max-w-2xl text-sm text-muted">{T.note}</p>
+
+<script>
+  import { parseTime, formatIn, relative } from '../lib/quick';
+  const en = document.documentElement.lang === 'en', loc = en ? 'en' : 'es', L = en ? ['Copy', 'Copied'] : ['Copiar', 'Copiado'];
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = $<HTMLInputElement>('input'), zone = $<HTMLSelectElement>('zone'), warn = $('warn');
+  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const set = (i: number, v: string) => { $(`r${i}`).textContent = v; };
+  function render() {
+    const raw = input.value.trim(), ms = parseTime(raw);
+    warn.classList.toggle('hidden', !raw || ms !== null);
+    if (ms === null || Math.abs(ms) > 8.64e15) { for (let i = 0; i < 7; i++) set(i, '—'); return; }
+    const d = new Date(ms);
+    set(0, String(Math.floor(ms / 1000))); set(1, String(ms)); set(2, d.toISOString());
+    set(3, formatIn(ms, 'UTC', loc)); set(4, formatIn(ms, localZone, loc)); set(5, formatIn(ms, zone.value || localZone, loc)); set(6, relative(ms, Date.now(), loc));
+  }
+  input.addEventListener('input', render); zone.addEventListener('change', render);
+  $('now').addEventListener('click', () => { input.value = String(Math.floor(Date.now() / 1000)); render(); });
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    const t = $(b.dataset.copy!).textContent ?? ''; if (t === '—') return;
+    await navigator.clipboard.writeText(t); b.textContent = L[1]; setTimeout(() => (b.textContent = L[0]), 1500);
+  }));
+  input.value = String(Math.floor(Date.now() / 1000)); render();
+</script>

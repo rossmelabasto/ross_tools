@@ -1,0 +1,52 @@
+---
+import type { Lang } from '../i18n';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { text: 'Tu lista (una línea por elemento)', ph: 'Pega aquí tu lista…', sort: 'Ordenar', clean: 'Limpiar', other: 'Otros', undo: 'Deshacer', copy: 'Copiar', copied: 'Copiado', lines: 'líneas', removed: 'quitadas',
+    ops: { az: 'A → Z', za: 'Z → A', natural: 'Natural (1, 2, 10)', length: 'Por largo', reverse: 'Invertir', shuffle: 'Mezclar', dedupe: 'Quitar repetidas', dedupeCase: 'Quitar repetidas (sin importar mayúsculas)', noEmpty: 'Quitar vacías', trim: 'Recortar espacios', number: 'Numerar' } },
+  en: { text: 'Your list (one item per line)', ph: 'Paste your list here…', sort: 'Sort', clean: 'Clean up', other: 'Other', undo: 'Undo', copy: 'Copy', copied: 'Copied', lines: 'lines', removed: 'removed',
+    ops: { az: 'A → Z', za: 'Z → A', natural: 'Natural (1, 2, 10)', length: 'By length', reverse: 'Reverse', shuffle: 'Shuffle', dedupe: 'Remove duplicates', dedupeCase: 'Remove duplicates (ignore case)', noEmpty: 'Remove empty', trim: 'Trim spaces', number: 'Number' } },
+}[lang];
+const groups: [string, string[]][] = [[T.sort, ['az', 'za', 'natural', 'length']], [T.clean, ['dedupe', 'dedupeCase', 'noEmpty', 'trim']], [T.other, ['reverse', 'shuffle', 'number']]];
+---
+<label class="label" for="text">{T.text}</label>
+<textarea id="text" class="field min-h-64 font-mono text-sm" placeholder={T.ph} spellcheck="false"></textarea>
+<div class="mt-3 space-y-3">
+  {groups.map(([title, ops]) => (
+    <div>
+      <span class="label">{title}</span>
+      <div class="flex flex-wrap gap-2">{ops.map((o) => <button type="button" class="btn py-1 text-sm" data-op={o}>{(T.ops as Record<string, string>)[o]}</button>)}</div>
+    </div>
+  ))}
+</div>
+<div class="mt-4 flex flex-wrap items-center gap-3">
+  <button id="undo" type="button" class="btn" disabled><Icon name="Undo2" size={16} /> {T.undo}</button>
+  <button id="copy" type="button" class="btn-primary"><Icon name="Copy" size={16} /> <span>{T.copy}</span></button>
+  <output id="count" class="text-sm text-muted" aria-live="polite"></output>
+</div>
+
+<script>
+  import { applyLines, type LineOp } from '../lib/quick';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { lines: 'lines', removed: 'removed', copy: 'Copy', copied: 'Copied' } : { lines: 'líneas', removed: 'quitadas', copy: 'Copiar', copied: 'Copiado' };
+  const ta = document.getElementById('text') as HTMLTextAreaElement, undo = document.getElementById('undo') as HTMLButtonElement, count = document.getElementById('count')!;
+  const history: string[] = [];
+  const n = (s: string) => (s ? s.replace(/\r?\n$/, '').split(/\r?\n/).length : 0);
+  const show = (note = '') => { count.textContent = `${n(ta.value)} ${L.lines}${note}`; };
+  ta.addEventListener('input', () => show());
+  document.querySelectorAll<HTMLButtonElement>('[data-op]').forEach((b) => b.addEventListener('click', () => {
+    const before = ta.value; if (!before) return;
+    history.push(before); if (history.length > 50) history.shift();
+    ta.value = applyLines(before, b.dataset.op as LineOp);
+    const diff = n(before) - n(ta.value);
+    undo.disabled = false; show(diff > 0 ? ` · ${diff} ${L.removed}` : '');
+  }));
+  undo.addEventListener('click', () => { const prev = history.pop(); if (prev !== undefined) { ta.value = prev; show(); } undo.disabled = history.length === 0; });
+  document.getElementById('copy')!.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(ta.value);
+    const s = document.querySelector('#copy span')!; s.textContent = L.copied; setTimeout(() => (s.textContent = L.copy), 1500);
+  });
+  show();
+</script>

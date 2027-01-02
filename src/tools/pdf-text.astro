@@ -1,0 +1,63 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'PDF', empty: 'Elegir o soltar un PDF', hint: 'Un PDF con texto seleccionable', run: 'Extraer texto', pages: 'Marcar cada página', text: 'Texto extraído', copy: 'Copiar', copied: 'Copiado', txt: 'Descargar .txt',
+    privacy: 'El archivo no sale de tu equipo: el texto se lee en tu navegador.', scan: 'Este PDF casi no tiene texto seleccionable: parece un escaneo. Prueba con OCR (imagen a texto) para reconocerlo.' },
+  en: { file: 'PDF', empty: 'Choose or drop a PDF', hint: 'A PDF with selectable text', run: 'Extract text', pages: 'Mark each page', text: 'Extracted text', copy: 'Copy', copied: 'Copied', txt: 'Download .txt',
+    privacy: 'Your file never leaves your device: the text is read in your browser.', scan: 'This PDF has almost no selectable text: it looks like a scan. Try OCR (image to text) to recognize it.' },
+}[lang];
+---
+<FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="application/pdf,.pdf" />
+<label class="mt-4 flex w-fit cursor-pointer items-center gap-2 text-sm"><input id="marks" type="checkbox" class="switch" checked /> {T.pages}</label>
+<button id="run" type="button" class="btn-primary mt-3" disabled><Icon name="FileOutput" size={16} /> <span>{T.run}</span></button>
+<p id="status" class="mt-3 text-sm" role="status"></p>
+<p id="scan" class="mt-2 hidden rounded-lg border border-line p-3 text-sm" role="status">{T.scan}</p>
+<section id="out" hidden class="mt-4">
+  <div class="mb-2 flex flex-wrap items-center gap-2">
+    <h2 class="mr-auto font-display text-lg font-semibold">{T.text}</h2>
+    <button id="copy" type="button" class="btn py-1 text-sm"><Icon name="Copy" size={14} /> <span>{T.copy}</span></button>
+    <button id="dl" type="button" class="btn py-1 text-sm"><Icon name="Download" size={14} /> {T.txt}</button>
+  </div>
+  <textarea id="text" class="field min-h-72 font-mono text-sm" aria-label={T.text}></textarea>
+</section>
+<p class="mt-4 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+
+<script>
+  import { openForRender, pageLines, pdfError } from '../lib/pdf';
+  import { downloadBlob, baseName } from '../lib/files';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { reading: 'Reading page {n} of {t}…', done: 'Done: {p} {pg}, {w} words', copy: 'Copy', copied: 'Copied', page: 'Page' }
+    : { reading: 'Leyendo la página {n} de {t}…', done: 'Listo: {p} {pg}, {w} palabras', copy: 'Copiar', copied: 'Copiado', page: 'Página' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = $<HTMLInputElement>('file'), run = $<HTMLButtonElement>('run'), status = $('status');
+  input.addEventListener('change', () => { run.disabled = !input.files?.length; });
+  if (input.files?.length) run.disabled = false; // llegó un archivo desde otra herramienta o desde "Compartir"
+  run.addEventListener('click', async () => {
+    const file = input.files?.[0]; if (!file) return;
+    run.disabled = true; $('out').hidden = true; $('scan').classList.add('hidden'); status.className = 'mt-3 text-sm';
+    try {
+      const doc = await openForRender(await file.arrayBuffer());
+      const marks = $<HTMLInputElement>('marks').checked, parts: string[] = [];
+      for (let n = 1; n <= doc.numPages; n++) {
+        status.textContent = L.reading.replace('{n}', String(n)).replace('{t}', String(doc.numPages));
+        const lines = await pageLines(doc, n);
+        parts.push((marks ? `--- ${L.page} ${n} ---\n` : '') + lines.join('\n'));
+      }
+      const text = parts.join('\n\n'), words = (text.replace(/--- [^-]+ \d+ ---/g, '').match(/\S+/g) ?? []).length;
+      $<HTMLTextAreaElement>('text').value = text; $('out').hidden = false;
+      status.textContent = L.done.replace('{p}', String(doc.numPages)).replace('{pg}', doc.numPages === 1 ? (en ? 'page' : 'página') : (en ? 'pages' : 'páginas')).replace('{w}', String(words));
+      // Menos de ~5 palabras por página de media: casi seguro es un escaneo
+      $('scan').classList.toggle('hidden', words / doc.numPages >= 5);
+    } catch (err) { status.textContent = pdfError(err, en); status.className = 'mt-3 text-sm text-danger'; }
+    run.disabled = false;
+  });
+  $('copy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText($<HTMLTextAreaElement>('text').value);
+    const s = document.querySelector('#copy span')!; s.textContent = L.copied; setTimeout(() => (s.textContent = L.copy), 1500);
+  });
+  $('dl').addEventListener('click', () => { const f = input.files?.[0]; downloadBlob(new Blob([$<HTMLTextAreaElement>('text').value], { type: 'text/plain;charset=utf-8' }), `${f ? baseName(f.name) : 'text'}.txt`); });
+</script>

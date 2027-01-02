@@ -1,0 +1,67 @@
+---
+import type { Lang } from '../i18n';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { color: 'Color', ph: '#afff00, rgb(175, 255, 0) o hsl(75, 100%, 50%)', pick: 'Elegir con el selector', invalid: 'No reconozco ese color. Usa HEX (#afff00), rgb() o hsl().', copy: 'Copiar', copied: 'Copiado',
+    contrast: 'Contraste entre dos colores (WCAG)', fg: 'Texto', bg: 'Fondo', ratio: 'Razón de contraste', aa: 'AA texto normal (4,5)', aaL: 'AA texto grande (3)', aaa: 'AAA texto normal (7)', pass: 'Cumple', fail: 'No cumple', sample: 'Así se lee este texto' },
+  en: { color: 'Color', ph: '#afff00, rgb(175, 255, 0) or hsl(75, 100%, 50%)', pick: 'Pick with the selector', invalid: 'I do not recognize that color. Use HEX (#afff00), rgb() or hsl().', copy: 'Copy', copied: 'Copied',
+    contrast: 'Contrast between two colors (WCAG)', fg: 'Text', bg: 'Background', ratio: 'Contrast ratio', aa: 'AA normal text (4.5)', aaL: 'AA large text (3)', aaa: 'AAA normal text (7)', pass: 'Pass', fail: 'Fail', sample: 'This is how this text reads' },
+}[lang];
+---
+<div class="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-end">
+  <label class="relative block size-24 cursor-pointer overflow-hidden rounded-2xl border border-line" title={T.pick}>
+    <span id="swatch" class="absolute inset-0" style="background:#afff00"></span>
+    <input id="picker" type="color" value="#afff00" class="absolute inset-0 size-full cursor-pointer opacity-0" aria-label={T.pick} />
+  </label>
+  <div><label class="label" for="c">{T.color}</label><input id="c" class="field font-mono" value="#afff00" placeholder={T.ph} autocomplete="off" /></div>
+</div>
+<p id="warn" class="mt-3 hidden rounded-lg border border-danger/50 p-3 text-sm text-danger" role="status">{T.invalid}</p>
+<div class="mt-4 grid gap-2">
+  {['HEX', 'RGB', 'HSL'].map((k, i) => (
+    <div class="card flex items-center gap-3 p-3"><span class="w-12 shrink-0 text-sm text-muted">{k}</span><output id={`o${i}`} class="min-w-0 flex-1 break-all font-mono text-sm"></output>
+      <button type="button" class="btn py-1 text-xs" data-copy={`o${i}`}>{T.copy}</button></div>
+  ))}
+</div>
+
+<h2 class="mt-8 flex items-center gap-2 font-display text-lg font-semibold"><Icon name="Contrast" size={18} class="text-accent-text" />{T.contrast}</h2>
+<div class="mt-3 grid gap-3 sm:grid-cols-2">
+  <div><label class="label" for="fg">{T.fg}</label><input id="fg" class="field font-mono" value="#0a0a0a" autocomplete="off" /></div>
+  <div><label class="label" for="bg">{T.bg}</label><input id="bg" class="field font-mono" value="#afff00" autocomplete="off" /></div>
+</div>
+<div id="sample" class="mt-3 rounded-xl border border-line p-5 text-lg font-semibold" style="color:#0a0a0a;background:#afff00">{T.sample}</div>
+<p class="mt-3 text-sm">{T.ratio}: <strong id="ratio" class="font-mono">—</strong></p>
+<ul class="mt-2 grid gap-1 text-sm sm:grid-cols-3">
+  {['aa', 'aaL', 'aaa'].map((k) => <li class="card flex items-center justify-between gap-2 p-2"><span class="text-muted">{(T as Record<string, string>)[k]}</span><strong id={`t-${k}`}>—</strong></li>)}
+</ul>
+
+<script>
+  import { parseColor, toHex, rgbToHsl, contrast } from '../lib/quick';
+  const en = document.documentElement.lang === 'en', L = en ? { copy: 'Copy', copied: 'Copied', pass: 'Pass', fail: 'Fail' } : { copy: 'Copiar', copied: 'Copiado', pass: 'Cumple', fail: 'No cumple' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const c = $<HTMLInputElement>('c'), picker = $<HTMLInputElement>('picker'), warn = $('warn');
+  function main(fromPicker = false) {
+    const rgb = parseColor(fromPicker ? picker.value : c.value);
+    warn.classList.toggle('hidden', !!rgb || !c.value.trim());
+    if (!rgb) return;
+    const hex = toHex(rgb), { h, s, l } = rgbToHsl(rgb);
+    $('o0').textContent = hex; $('o1').textContent = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`; $('o2').textContent = `hsl(${h}, ${s}%, ${l}%)`;
+    $('swatch').style.background = hex; picker.value = hex; if (fromPicker) c.value = hex;
+  }
+  c.addEventListener('input', () => main()); picker.addEventListener('input', () => main(true));
+  function check() {
+    const f = parseColor($<HTMLInputElement>('fg').value), b = parseColor($<HTMLInputElement>('bg').value);
+    if (!f || !b) { $('ratio').textContent = '—'; for (const k of ['aa', 'aaL', 'aaa']) $(`t-${k}`).textContent = '—'; return; }
+    const r = contrast(f, b);
+    $('sample').style.color = toHex(f); $('sample').style.background = toHex(b);
+    $('ratio').textContent = `${r.toFixed(2)} : 1`;
+    const mark = (k: string, min: number) => { const e = $(`t-${k}`); e.textContent = r >= min ? L.pass : L.fail; e.className = r >= min ? 'text-success' : 'text-danger'; };
+    mark('aa', 4.5); mark('aaL', 3); mark('aaa', 7);
+  }
+  $('fg').addEventListener('input', check); $('bg').addEventListener('input', check);
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    await navigator.clipboard.writeText($(b.dataset.copy!).textContent ?? ''); b.textContent = L.copied; setTimeout(() => (b.textContent = L.copy), 1500);
+  }));
+  main(); check();
+</script>

@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.21.0
+
+### Añadido
+
+- **Siete herramientas rápidas**, todas en tu navegador: **PDF a texto** (pdf.js), **Ordenar y limpiar líneas** (A-Z, orden natural, repetidas, mezclar, numerar, deshacer), **Generador de lorem ipsum**, **Vista previa de Markdown** (marked; el HTML crudo y los enlaces `javascript:` se neutralizan), **Convertidor de timestamp Unix** (segundos, ms, µs; zonas horarias), **Convertidor de colores y contraste WCAG** y **Probador de regex** (resaltado, grupos, reemplazo en vivo).
+- Guías, preguntas frecuentes, datos estructurados, imágenes OG, README y fichas de marketing de cada una. 41 herramientas en total.
+
+### Corregido
+
+- PDF a texto: «1 página» ya no se escribe «1 páginas».
+
 ## 0.20.1
 
 ### Corregido

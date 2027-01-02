@@ -52,7 +52,7 @@ desde otra sesión. Si la haces en una sesión nueva, sigue esto en orden.
 
 ## 3. Textos que cambian en otros lugares (los que se olvidan)
 
-El número de herramientas (ahora 34) está escrito a mano aquí:
+El número de herramientas (ahora 41) está escrito a mano aquí:
 
 | Dónde | Qué cambiar |
 |---|---|

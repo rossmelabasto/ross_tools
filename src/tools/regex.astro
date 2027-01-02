@@ -1,0 +1,69 @@
+---
+import type { Lang } from '../i18n';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { pattern: 'Expresión regular', flags: 'Opciones', g: 'g · todas las coincidencias', i: 'i · sin mayúsculas', m: 'm · varias líneas', s: 's · el punto incluye saltos', u: 'u · Unicode', text: 'Texto de prueba', replace: 'Reemplazar por (opcional)', result: 'Resultado del reemplazo',
+    matches: 'Coincidencias', none: 'Sin coincidencias', group: 'Grupo', at: 'en', invalid: 'La expresión no es válida', sampleText: 'Contacto: ana@ejemplo.com, luis@correo.bo\nTeléfono: 7654-3210', cheat: 'Chuleta', copy: 'Copiar',
+    tokens: [['.', 'cualquier carácter'], ['\\d  \\w  \\s', 'dígito, letra o número, espacio'], ['[abc]  [^abc]', 'uno de esos / cualquiera menos esos'], ['^  $', 'inicio / fin de línea'], ['*  +  ?', '0 o más / 1 o más / opcional'], ['{2,4}', 'de 2 a 4 veces'], ['(abc)  (?:abc)', 'grupo / grupo sin capturar'], ['(?<nombre>…)', 'grupo con nombre'], ['a|b', 'a o b'], ['\\b', 'límite de palabra']],
+    note: 'Usa el motor de expresiones regulares de tu navegador (JavaScript). Una expresión muy enrevesada sobre un texto largo puede tardar; el probador se detiene tras 10 000 coincidencias.' },
+  en: { pattern: 'Regular expression', flags: 'Flags', g: 'g · all matches', i: 'i · ignore case', m: 'm · multiline', s: 's · dot matches newlines', u: 'u · Unicode', text: 'Test text', replace: 'Replace with (optional)', result: 'Replace result',
+    matches: 'Matches', none: 'No matches', group: 'Group', at: 'at', invalid: 'The expression is not valid', sampleText: 'Contact: ana@example.com, luis@mail.bo\nPhone: 7654-3210', cheat: 'Cheat sheet', copy: 'Copy',
+    tokens: [['.', 'any character'], ['\\d  \\w  \\s', 'digit, word character, whitespace'], ['[abc]  [^abc]', 'one of these / anything but these'], ['^  $', 'start / end of line'], ['*  +  ?', '0 or more / 1 or more / optional'], ['{2,4}', '2 to 4 times'], ['(abc)  (?:abc)', 'group / non-capturing group'], ['(?<name>…)', 'named group'], ['a|b', 'a or b'], ['\\b', 'word boundary']],
+    note: 'It uses your browser’s regular expression engine (JavaScript). A very tangled expression on a long text can be slow; the tester stops after 10,000 matches.' },
+}[lang];
+---
+<label class="label" for="pat">{T.pattern}</label>
+<div class="flex items-center gap-2"><span class="font-mono text-muted" aria-hidden="true">/</span><input id="pat" class="field font-mono" spellcheck="false" autocomplete="off" /><span class="font-mono text-muted" aria-hidden="true">/</span></div>
+<fieldset class="mt-3"><legend class="label">{T.flags}</legend>
+  <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    {(['g', 'i', 'm', 's', 'u'] as const).map((f) => <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" class="switch" data-flag={f} checked={f === 'g'} /> {T[f]}</label>)}
+  </div></fieldset>
+<p id="err" class="mt-3 hidden rounded-lg border border-danger/50 p-3 text-sm text-danger" role="status">{T.invalid}</p>
+<label class="label mt-4" for="txt">{T.text}</label>
+<textarea id="txt" class="field min-h-40 font-mono text-sm" spellcheck="false">{T.sampleText}</textarea>
+<div class="mt-4"><span class="label">{T.matches} · <span id="count">0</span></span>
+  <pre id="hl" class="field min-h-24 overflow-auto whitespace-pre-wrap break-words font-mono text-sm" aria-live="polite"></pre></div>
+<ul id="list" class="mt-3 grid gap-2"></ul>
+<label class="label mt-4" for="rep">{T.replace}</label>
+<input id="rep" class="field font-mono" placeholder="[$1]  /  $&" spellcheck="false" />
+<div id="repbox" class="mt-3 hidden"><span class="label">{T.result}</span><textarea id="repout" class="field min-h-24 font-mono text-sm" readonly></textarea></div>
+<details class="card mt-5 p-4"><summary class="cursor-pointer font-medium">{T.cheat}</summary>
+  <dl class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{T.tokens.map(([k, v]) => <div class="flex gap-3"><dt class="w-36 shrink-0 font-mono">{k}</dt><dd class="text-muted">{v}</dd></div>)}</dl></details>
+<p class="mt-3 max-w-2xl text-sm text-muted">{T.note}</p>
+
+<script>
+  const en = document.documentElement.lang === 'en', L = en ? { none: 'No matches', group: 'Group', at: 'at' } : { none: 'Sin coincidencias', group: 'Grupo', at: 'en' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  const pat = $<HTMLInputElement>('pat'), txt = $<HTMLTextAreaElement>('txt'), rep = $<HTMLInputElement>('rep');
+  const flags = () => [...document.querySelectorAll<HTMLInputElement>('[data-flag]')].filter((c) => c.checked).map((c) => c.dataset.flag).join('');
+  function run() {
+    const text = txt.value, err = $('err'); let re: RegExp;
+    $('list').innerHTML = ''; $('repbox').classList.add('hidden');
+    if (!pat.value) { err.classList.add('hidden'); $('hl').textContent = text; $('count').textContent = '0'; return; }
+    try { re = new RegExp(pat.value, flags().includes('g') ? flags() : flags() + 'g'); err.classList.add('hidden'); } catch (e) { err.textContent = `${(err.dataset.m ??= err.textContent ?? '')}: ${(e as Error).message}`; err.classList.remove('hidden'); $('hl').textContent = text; $('count').textContent = '0'; return; }
+    const all = flags().includes('g'), found: RegExpExecArray[] = [];
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) && found.length < 10000) { found.push(m); if (m[0] === '') re.lastIndex++; if (!all) break; } // una coincidencia vacía no debe dejar el bucle quieto
+    $('count').textContent = String(found.length);
+    let html = '', pos = 0;
+    for (const f of found) { if (f[0] === '') continue; html += esc(text.slice(pos, f.index)) + `<mark>${esc(f[0])}</mark>`; pos = f.index + f[0].length; }
+    $('hl').innerHTML = html + esc(text.slice(pos)) || '';
+    const list = $('list');
+    if (!found.length) { list.innerHTML = `<li class="text-sm text-muted">${L.none}</li>`; }
+    for (const f of found.slice(0, 200)) {
+      const li = document.createElement('li'); li.className = 'card p-3 text-sm';
+      const head = document.createElement('div'); head.innerHTML = `<code class="break-all font-mono"></code> <span class="text-muted">${L.at} ${f.index}</span>`; head.querySelector('code')!.textContent = f[0] === '' ? '∅' : f[0]; li.append(head);
+      for (let i = 1; i < f.length; i++) { const g = document.createElement('div'); g.className = 'mt-1 text-muted'; g.textContent = `${L.group} ${i}: ${f[i] ?? '—'}`; li.append(g); }
+      for (const [k, v] of Object.entries(f.groups ?? {})) { const g = document.createElement('div'); g.className = 'mt-1 text-muted'; g.textContent = `${k}: ${v ?? '—'}`; li.append(g); }
+      list.append(li);
+    }
+    if (rep.value !== '') { $('repbox').classList.remove('hidden'); $<HTMLTextAreaElement>('repout').value = text.replace(new RegExp(pat.value, flags()), rep.value); }
+  }
+  pat.value = String.raw`[\w.+-]+@[\w-]+\.[\w.]+`; // ejemplo inicial: correos (en el script: en un atributo HTML las barras no se escapan)
+  for (const e of [pat, txt, rep]) e.addEventListener('input', run);
+  document.querySelectorAll('[data-flag]').forEach((c) => c.addEventListener('change', run));
+  run();
+</script>

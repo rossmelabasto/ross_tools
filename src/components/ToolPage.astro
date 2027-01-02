@@ -36,8 +36,15 @@ import ocr from '../tools/ocr.astro';
 import bg_remove from '../tools/bg-remove.astro';
 import code_reader from '../tools/code-reader.astro';
 import barcode from '../tools/barcode.astro';
+import pdfText from '../tools/pdf-text.astro';
+import lines from '../tools/lines.astro';
+import lorem from '../tools/lorem.astro';
+import markdown from '../tools/markdown.astro';
+import timestamp from '../tools/timestamp.astro';
+import color from '../tools/color.astro';
+import regex from '../tools/regex.astro';
 
-const components = { qr, images, editor, 'pdf-merge': pdfMerge, 'pdf-organize': pdfOrganize, 'pdf-chapters': pdfChapters, 'images-to-pdf': imagesToPdf, 'pdf-to-images': pdfToImages, office, sign, counter, convert, diff, json, base64, url, hash, flows, 'pdf-protect': pdf_protect, 'pdf-unlock': pdf_unlock, 'uuid': uuid, 'password': password, 'jwt': jwt, 'csv-json': csv_json, 'pdf-compress': pdf_compress, 'pdf-watermark': pdf_watermark, 'pdf-numbers': pdf_numbers, 'pdf-rotate': pdf_rotate, 'pdf-delete': pdf_delete, 'pdf-sign': pdf_sign, ocr, 'bg-remove': bg_remove, 'code-reader': code_reader, barcode };
+const components = { 'pdf-text': pdfText, lines, lorem, markdown, timestamp, color, regex, qr, images, editor, 'pdf-merge': pdfMerge, 'pdf-organize': pdfOrganize, 'pdf-chapters': pdfChapters, 'images-to-pdf': imagesToPdf, 'pdf-to-images': pdfToImages, office, sign, counter, convert, diff, json, base64, url, hash, flows, 'pdf-protect': pdf_protect, 'pdf-unlock': pdf_unlock, 'uuid': uuid, 'password': password, 'jwt': jwt, 'csv-json': csv_json, 'pdf-compress': pdf_compress, 'pdf-watermark': pdf_watermark, 'pdf-numbers': pdf_numbers, 'pdf-rotate': pdf_rotate, 'pdf-delete': pdf_delete, 'pdf-sign': pdf_sign, ocr, 'bg-remove': bg_remove, 'code-reader': code_reader, barcode };
 interface Props { id: keyof typeof components | string; lang: Lang }
 const { id, lang } = Astro.props;
 const Component = components[id as keyof typeof components];

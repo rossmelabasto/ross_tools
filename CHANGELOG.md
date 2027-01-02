@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.21.0
+
+### Added
+
+- **Seven quick tools**, all running in your browser: **PDF to text** (pdf.js), **Sort and clean lines** (A-Z, natural order, duplicates, shuffle, number, undo), **Lorem ipsum generator**, **Markdown preview** (marked; raw HTML and `javascript:` links are neutralized), **Unix timestamp converter** (seconds, ms, µs; time zones), **Color converter and WCAG contrast checker** and **Regex tester** (highlighting, groups, live replace).
+- Guides, FAQ, structured data, OG images, README and marketing sheets for each one. 41 tools in total.
+
+### Fixed
+
+- PDF to text: "1 page" is no longer written "1 pages".
+
 ## 0.20.1
 
 ### Fixed

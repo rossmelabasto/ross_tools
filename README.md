@@ -38,6 +38,13 @@ Herramientas web gratis que corren en el navegador: sin registro, tus archivos n
 | Base64 (UTF-8, URL-safe) | `/base64` | `/en/base64` |
 | URL encode/decode + parser | `/url` | `/en/url-encoder` |
 | Hash MD5/SHA-1/256/384/512 (text or file) | `/hash` | `/en/hash-generator` |
+| PDF to text: extract the selectable text page by page (pdf.js) | `/pdf-a-texto` | `/en/pdf-to-text` |
+| Sort and clean lines: A-Z, natural, duplicates, shuffle, number, undo | `/ordenar-y-limpiar-lineas` | `/en/sort-and-clean-lines` |
+| Lorem ipsum generator (paragraphs, sentences, words) | `/lorem-ipsum` | `/en/lorem-ipsum-generator` |
+| Markdown live preview, copy or download HTML (marked, MIT) | `/vista-previa-markdown` | `/en/markdown-preview` |
+| Unix timestamp converter (seconds/ms/µs, time zones) | `/convertidor-timestamp` | `/en/unix-timestamp-converter` |
+| Color converter HEX/RGB/HSL + WCAG contrast checker | `/convertidor-de-colores` | `/en/color-converter` |
+| Regex tester: highlighting, groups, live replace | `/probador-de-regex` | `/en/regex-tester` |
 
 ## PWA
 

@@ -14,3 +14,7 @@ Ross Tools is MIT-licensed. The files below are redistributed unmodified (except
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0 · MIT License: https://opensource.org/license/mit
 
 Libraries bundled by the build (`jsbarcode`, `pdf-lib`, `pdfjs-dist`, `qr-code-styling`, `lucide-static`…) keep their own licenses, listed in `package.json` and each package's `LICENSE` in `node_modules`.
+
+## marked (Markdown preview)
+
+- `marked` 18, MIT License, https://github.com/markedjs/marked. Used by the Markdown preview tool; raw HTML and unsafe links are neutralized in our renderer.
