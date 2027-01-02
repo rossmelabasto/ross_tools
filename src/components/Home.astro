@@ -17,6 +17,9 @@ const siteLd = [
 const D = lang === 'en'
   ? { drop: 'Drop a file here', dropSub: 'We detect what it is and suggest tools. It never leaves your device.', choose: 'or choose files', detected: 'Detected', suggest: 'Tools for this', none: 'No tool for this file type yet.', pinned: 'Pinned', recent: 'Recent', clear: 'Clear' }
   : { drop: 'Suelta un archivo aquí', dropSub: 'Detectamos qué es y te sugerimos herramientas. No sale de tu equipo.', choose: 'o elige archivos', detected: 'Detectado', suggest: 'Herramientas para esto', none: 'Aún no hay herramienta para este tipo de archivo.', pinned: 'Fijadas', recent: 'Recientes', clear: 'Limpiar' };
+const C = lang === 'en'
+  ? { title: 'Calculators', name: 'Ross Calculator', desc: 'Scientific, percentage, dates, units and more: 11 calculators on their own site, also as an Android app.', open: 'Opens calc.rossmel.com in a new tab' }
+  : { title: 'Calculadoras', name: 'Ross Calculator', desc: 'Científica, porcentajes, fechas, unidades y más: 11 calculadoras en su propio sitio, también como app de Android.', open: 'Abre calc.rossmel.com en otra pestaña' };
 // Catálogo mínimo para el script del navegador (qué acepta cada herramienta y a dónde apunta)
 const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: toolUrl(x, lang), name: x[lang].name, desc: x[lang].description, icon: x.icon }));
 ---
@@ -69,6 +72,15 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
     </section>
   ))}
   <p id="no-results" class="mt-8 hidden text-muted">{t.noResults}</p>
+  {/* Las calculadoras viven en su propio sitio (ross_calculator): aquí solo se enlaza */}
+  <section class="mt-10" aria-labelledby="calc-h">
+    <h2 id="calc-h" class="mb-3 flex items-center gap-2 font-display text-xl font-semibold"><Icon name="Calculator" size={20} class="text-accent-text" />{C.title}</h2>
+    <a href="https://calc.rossmel.com/" target="_blank" rel="noopener" class="card group flex items-center gap-4 p-4 transition hover:border-accent">
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-text"><Icon name="Calculator" size={22} /></span>
+      <span class="min-w-0 flex-1"><span class="block font-display font-semibold">{C.name}</span><span class="block text-sm text-muted">{C.desc}</span></span>
+      <Icon name="ExternalLink" size={18} class="shrink-0 text-muted transition group-hover:text-accent-text" label={C.open} />
+    </a>
+  </section>
   <SuggestCta lang={lang} />
 </Base>
 

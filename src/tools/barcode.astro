@@ -1,0 +1,107 @@
+---
+import type { Lang } from '../i18n';
+import ColorField from '../components/ui/ColorField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { text: 'Contenido', kind: 'Tipo de código', hint: 'Escribe el número o texto que llevará el código.', width: 'Grosor de las barras', height: 'Alto', margin: 'Margen', fg: 'Color de las barras', bg: 'Fondo',
+    showText: 'Mostrar el texto debajo', transparent: 'Fondo transparente', preview: 'Vista previa del código de barras', png: 'Descargar PNG', svg: 'Descargar SVG',
+    tips: 'Consejos', tip1: 'EAN-13 necesita 12 o 13 dígitos (el último es de control y se calcula solo si escribes 12); EAN-8, 7 u 8; UPC-A, 11 o 12. Code 128 acepta letras, números y símbolos.',
+    tip2: 'Para imprimir, deja margen blanco a los lados y usa barras negras sobre fondo blanco: es lo que mejor leen los lectores láser.',
+    formats: ['Code 128 (texto y números)', 'EAN-13 (productos)', 'EAN-8', 'UPC-A', 'Code 39', 'ITF-14 (cajas)', 'Codabar', 'MSI', 'Pharmacode'],
+    invalid: 'Ese contenido no es válido para este tipo de código. Revisa la cantidad de dígitos o prueba con Code 128.' },
+  en: { text: 'Content', kind: 'Code type', hint: 'Type the number or text the code will carry.', width: 'Bar width', height: 'Height', margin: 'Margin', fg: 'Bar color', bg: 'Background',
+    showText: 'Show the text below', transparent: 'Transparent background', preview: 'Barcode preview', png: 'Download PNG', svg: 'Download SVG',
+    tips: 'Tips', tip1: 'EAN-13 needs 12 or 13 digits (the last one is a check digit, computed for you if you type 12); EAN-8, 7 or 8; UPC-A, 11 or 12. Code 128 takes letters, numbers and symbols.',
+    tip2: 'For printing, keep white margins on both sides and use black bars on white: it is what laser scanners read best.',
+    formats: ['Code 128 (text and numbers)', 'EAN-13 (products)', 'EAN-8', 'UPC-A', 'Code 39', 'ITF-14 (cartons)', 'Codabar', 'MSI', 'Pharmacode'],
+    invalid: 'That content is not valid for this code type. Check the number of digits or try Code 128.' },
+}[lang];
+const values = ['CODE128', 'EAN13', 'EAN8', 'UPC', 'CODE39', 'ITF14', 'codabar', 'MSI', 'pharmacode'];
+---
+<div class="grid gap-6 lg:grid-cols-[1fr_auto]">
+  <form class="min-w-0 space-y-4" onsubmit="return false">
+    <div class="grid gap-3 sm:grid-cols-[1fr_16rem]">
+      <div><label class="label" for="text">{T.text}</label><input id="text" class="field font-mono" value="123456789012" autocomplete="off" /><p class="mt-1 text-xs text-muted">{T.hint}</p></div>
+      <div><label class="label" for="format">{T.kind}</label>
+        <div class="select-wrap"><select id="format" class="field">{values.map((v, i) => <option value={v}>{T.formats[i]}</option>)}</select></div></div>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div><label class="label" for="width">{T.width}: <output id="width-out">2</output></label><input id="width" type="range" min="1" max="6" step="1" value="2" class="mt-2 w-full" /></div>
+      <div><label class="label" for="height">{T.height}: <output id="height-out">100</output></label><input id="height" type="range" min="30" max="250" step="10" value="100" class="mt-2 w-full" /></div>
+      <div><label class="label" for="margin">{T.margin}: <output id="margin-out">10</output></label><input id="margin" type="range" min="0" max="40" step="2" value="10" class="mt-2 w-full" /></div>
+    </div>
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ColorField id="fg" label={T.fg} value="#000000" />
+      <ColorField id="bg" label={T.bg} value="#ffffff" />
+    </div>
+    <div class="flex flex-wrap gap-x-6 gap-y-2">
+      <label class="flex w-fit cursor-pointer items-center gap-2 text-sm"><input id="show-text" type="checkbox" class="switch" checked /> {T.showText}</label>
+      <label class="flex w-fit cursor-pointer items-center gap-2 text-sm"><input id="transparent" type="checkbox" class="switch" /> {T.transparent}</label>
+    </div>
+    <p id="warn" class="hidden rounded-lg border border-danger/50 p-3 text-sm text-danger" role="status"></p>
+  </form>
+
+  <div class="flex flex-col items-center gap-3 lg:sticky lg:top-4 lg:self-start">
+    <div class="flex min-h-40 w-full max-w-[340px] items-center justify-center rounded-xl border border-line bg-[repeating-conic-gradient(#8884_0_25%,transparent_0_50%)] bg-[length:16px_16px] p-2">
+      <svg id="preview" class="h-auto w-full" role="img" aria-label={T.preview}></svg>
+    </div>
+    <div class="flex gap-2">
+      <button id="dl-png" type="button" class="btn-primary"><Icon name="Download" size={16} /> {T.png}</button>
+      <button id="dl-svg" type="button" class="btn"><Icon name="Download" size={16} /> SVG</button>
+    </div>
+  </div>
+</div>
+
+<article class="mt-10 max-w-2xl space-y-2 text-sm text-muted">
+  <h2 class="flex items-center gap-2 font-display text-lg font-semibold text-fg"><Icon name="Lightbulb" size={18} class="text-accent-text" />{T.tips}</h2>
+  <p>{T.tip1}</p>
+  <p>{T.tip2}</p>
+</article>
+<p class="mt-4 hidden" id="invalid-msg" data-msg={T.invalid}></p>
+
+<script>
+  import JsBarcode from 'jsbarcode';
+  import { downloadBlob } from '../lib/files';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const svg = document.getElementById('preview') as unknown as SVGSVGElement, warn = $('warn');
+  const val = (id: string) => ($(id) as HTMLInputElement).value;
+
+  function options() {
+    return {
+      format: val('format'), width: Number(val('width')), height: Number(val('height')), margin: Number(val('margin')),
+      displayValue: $<HTMLInputElement>('show-text').checked, lineColor: val('fg'), background: $<HTMLInputElement>('transparent').checked ? 'rgba(0,0,0,0)' : val('bg'),
+      font: 'Inter, sans-serif', fontSize: 18, textMargin: 4,
+    };
+  }
+  let ok = false;
+  function render() {
+    for (const id of ['width', 'height', 'margin']) $(`${id}-out`).textContent = val(id);
+    const text = val('text');
+    try {
+      svg.replaceChildren();
+      JsBarcode(svg, text, { ...options(), valid: (v: boolean) => { ok = v; } });
+      if (!text || !ok) throw new Error('invalid'); // con el callback `valid`, JsBarcode no lanza error: avisa por ahí
+      warn.classList.add('hidden');
+    } catch {
+      ok = false; svg.replaceChildren();
+      warn.textContent = $('invalid-msg').dataset.msg!; warn.classList.toggle('hidden', !text);
+    }
+    $<HTMLButtonElement>('dl-png').disabled = $<HTMLButtonElement>('dl-svg').disabled = !ok;
+  }
+  document.querySelector('form')!.addEventListener('input', render);
+  render();
+
+  const fileName = (ext: string) => `barcode-${val('format').toLowerCase()}-${val('text').replace(/[^\w-]+/g, '_').slice(0, 30)}.${ext}`;
+  $('dl-svg').addEventListener('click', () => {
+    const xml = new XMLSerializer().serializeToString(svg);
+    downloadBlob(new Blob([xml.startsWith('<?xml') ? xml : `<?xml version="1.0" encoding="UTF-8"?>\n${xml}`], { type: 'image/svg+xml' }), fileName('svg'));
+  });
+  $('dl-png').addEventListener('click', () => {
+    // El PNG se dibuja aparte, en un canvas, con barras un poco más gruesas para que salga nítido
+    const canvas = document.createElement('canvas');
+    JsBarcode(canvas, val('text'), { ...options(), width: Number(val('width')) * 2, height: Number(val('height')) * 2, margin: Number(val('margin')) * 2, fontSize: 36, textMargin: 8 });
+    canvas.toBlob((b) => b && downloadBlob(b, fileName('png')), 'image/png');
+  });
+</script>

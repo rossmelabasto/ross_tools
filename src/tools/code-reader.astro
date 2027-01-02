@@ -1,0 +1,119 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Imagen con el código', empty: 'Elegir o soltar una imagen', hint: 'Foto o captura con un QR o código de barras', cam: 'Escanear con la cámara', stop: 'Detener cámara',
+    paste: 'También puedes pegar una imagen con Ctrl+V.', none: 'No encontré ningún código en la imagen. Prueba con una foto más nítida, con el código completo y bien iluminado.',
+    found: 'Códigos encontrados', copy: 'Copiar', copied: 'Copiado', open: 'Abrir enlace', reading: 'Leyendo…',
+    privacy: 'La imagen y el video de la cámara no salen de tu equipo: el código se lee en tu navegador.', camErr: 'No pude usar la cámara. Revisa el permiso del navegador o sube una foto.' },
+  en: { file: 'Image with the code', empty: 'Choose or drop an image', hint: 'A photo or screenshot with a QR or barcode', cam: 'Scan with the camera', stop: 'Stop camera',
+    paste: 'You can also paste an image with Ctrl+V.', none: 'I found no code in the image. Try a sharper photo, with the whole code well lit.',
+    found: 'Codes found', copy: 'Copy', copied: 'Copied', open: 'Open link', reading: 'Reading…',
+    privacy: 'The image and the camera video never leave your device: the code is read in your browser.', camErr: 'I could not use the camera. Check the browser permission or upload a photo.' },
+}[lang];
+---
+<div class="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+  <FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="image/*" />
+  <button id="cam" type="button" class="btn" hidden><Icon name="Camera" size={16} /> <span>{T.cam}</span></button>
+</div>
+<p class="mt-2 text-xs text-muted">{T.paste}</p>
+<div id="video-box" hidden class="mt-4 overflow-hidden rounded-xl border border-line bg-black">
+  <video id="video" class="mx-auto max-h-96 w-full object-contain" playsinline muted></video>
+</div>
+<p id="status" class="mt-3 text-sm" role="status"></p>
+<section id="out" hidden class="mt-4">
+  <h2 class="mb-2 font-display text-lg font-semibold">{T.found}</h2>
+  <ul id="results" class="space-y-2"></ul>
+</section>
+<p class="mt-4 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+
+<script>
+  import { readCodes, type Code } from '../lib/barcodes';
+  import { decodeImage } from '../lib/files';
+  import { isNative } from '../lib/native';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { none: 'I found no code in the image. Try a sharper photo, with the whole code well lit.', copy: 'Copy', copied: 'Copied', open: 'Open link', reading: 'Reading…', camErr: 'I could not use the camera. Check the browser permission or upload a photo.', stop: 'Stop camera', cam: 'Scan with the camera' }
+    : { none: 'No encontré ningún código en la imagen. Prueba con una foto más nítida, con el código completo y bien iluminado.', copy: 'Copiar', copied: 'Copiado', open: 'Abrir enlace', reading: 'Leyendo…', camErr: 'No pude usar la cámara. Revisa el permiso del navegador o sube una foto.', stop: 'Detener cámara', cam: 'Escanear con la cámara' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = $<HTMLInputElement>('file'), status = $('status'), video = $<HTMLVideoElement>('video');
+
+  function show(codes: Code[]) {
+    const list = $('results');
+    list.replaceChildren();
+    $('out').hidden = codes.length === 0;
+    status.className = 'mt-3 text-sm'; status.textContent = codes.length ? '' : L.none;
+    for (const c of codes) {
+      const li = document.createElement('li');
+      li.className = 'card flex flex-wrap items-start gap-3 p-3';
+      const fmt = document.createElement('span');
+      fmt.className = 'rounded bg-bg-3 px-2 py-0.5 font-mono text-xs text-muted'; fmt.textContent = c.format;
+      const txt = document.createElement('p');
+      txt.className = 'min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-sm'; txt.textContent = c.text;
+      const copy = document.createElement('button');
+      copy.type = 'button'; copy.className = 'btn py-1 text-xs'; copy.textContent = L.copy;
+      copy.addEventListener('click', async () => { await navigator.clipboard.writeText(c.text); copy.textContent = L.copied; setTimeout(() => (copy.textContent = L.copy), 1500); });
+      li.append(fmt, txt, copy);
+      if (/^https?:\/\//i.test(c.text)) { // el enlace solo se abre si tú lo pulsas; va con noopener
+        const a = document.createElement('a');
+        a.href = c.text; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'btn py-1 text-xs'; a.textContent = L.open;
+        li.append(a);
+      }
+      list.append(li);
+    }
+  }
+
+  async function fromFile(file: File) {
+    status.className = 'mt-3 text-sm'; status.textContent = L.reading;
+    try {
+      const bmp = await decodeImage(file);
+      const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)); // imágenes enormes: se achican, el código sigue leyéndose
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      const ctx = c.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      show(await readCodes(ctx.getImageData(0, 0, c.width, c.height)));
+    } catch { show([]); }
+  }
+  input.addEventListener('change', () => { if (input.files?.[0]) fromFile(input.files[0]); });
+  // Si llegó un archivo desde otra herramienta o desde "Compartir", FileField ya lo dejó en el input: se lee solo
+  if (input.files?.[0]) fromFile(input.files[0]);
+  document.addEventListener('paste', (e) => {
+    const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'));
+    if (f) fromFile(f);
+  });
+
+  // Cámara: solo en la web (la app de Android no pide el permiso de cámara)
+  const camBtn = $<HTMLButtonElement>('cam');
+  let stream: MediaStream | null = null, timer = 0;
+  const stopCam = () => {
+    clearInterval(timer); stream?.getTracks().forEach((t) => t.stop()); stream = null;
+    $('video-box').hidden = true; camBtn.querySelector('span')!.textContent = L.cam;
+  };
+  if (!isNative() && navigator.mediaDevices?.getUserMedia) {
+    camBtn.hidden = false;
+    camBtn.addEventListener('click', async () => {
+      if (stream) return stopCam();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+      } catch { status.className = 'mt-3 text-sm text-danger'; status.textContent = L.camErr; return; }
+      video.srcObject = stream; await video.play();
+      $('video-box').hidden = false; camBtn.querySelector('span')!.textContent = L.stop;
+      const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      let busy = false;
+      timer = window.setInterval(async () => {
+        if (busy || !video.videoWidth) return;
+        busy = true;
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+        try {
+          const codes = await readCodes(ctx.getImageData(0, 0, canvas.width, canvas.height));
+          if (codes.length) { stopCam(); show(codes); }
+        } finally { busy = false; }
+      }, 300);
+    });
+    addEventListener('pagehide', stopCam);
+  }
+</script>

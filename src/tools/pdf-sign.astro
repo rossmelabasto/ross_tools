@@ -1,0 +1,288 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Segmented from '../components/ui/Segmented.astro';
+import ColorField from '../components/ui/ColorField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Archivo PDF', empty: 'Elegir o soltar un PDF', hint: 'Se queda en tu navegador', sig: 'Tu firma', draw: 'Dibujar', type: 'Escribir', upload: 'Subir imagen',
+    drawHint: 'Firma aquí con el mouse, el dedo o el lápiz', clear: 'Borrar', name: 'Tu nombre', style: 'Estilo', ink: 'Color de tinta', styles: ['Manuscrita', 'Cursiva', 'Elegante'],
+    img: 'Imagen de tu firma', imgEmpty: 'Elegir imagen', imgHint: 'Foto o escaneo de tu firma', whiteOut: 'Quitar el fondo blanco', add: 'Añadir firma al documento',
+    textLabel: 'Texto (fecha, nombre…)', textAdd: 'Añadir texto', guide: 'Arrastra la firma para moverla, usa el círculo de la esquina para cambiar su tamaño y la ✕ para quitarla.',
+    apply: 'Aplicar y descargar PDF', placed: 'puestas', none: 'Aún no hay nada que aplicar: añade una firma.', pages: 'Páginas',
+    note: 'Es una firma como imagen sobre el PDF: sirve para contratos y trámites del día a día, pero no es una firma digital con certificado.',
+    privacy: 'El PDF y tu firma no salen de tu equipo: todo pasa en tu navegador.' },
+  en: { file: 'PDF file', empty: 'Choose or drop a PDF', hint: 'It stays in your browser', sig: 'Your signature', draw: 'Draw', type: 'Type', upload: 'Upload image',
+    drawHint: 'Sign here with your mouse, finger or pen', clear: 'Clear', name: 'Your name', style: 'Style', ink: 'Ink color', styles: ['Handwritten', 'Cursive', 'Elegant'],
+    img: 'Image of your signature', imgEmpty: 'Choose image', imgHint: 'Photo or scan of your signature', whiteOut: 'Remove the white background', add: 'Add signature to the document',
+    textLabel: 'Text (date, name…)', textAdd: 'Add text', guide: 'Drag the signature to move it, use the corner circle to resize it and the ✕ to remove it.',
+    apply: 'Apply and download PDF', placed: 'placed', none: 'Nothing to apply yet: add a signature.', pages: 'Pages',
+    note: 'This is a signature as an image on the PDF: fine for everyday contracts and paperwork, but it is not a certificate-based digital signature.',
+    privacy: 'The PDF and your signature never leave your device: everything happens in your browser.' },
+}[lang];
+---
+<FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="application/pdf,.pdf" />
+<section id="panel" class="card mt-4 space-y-3 p-4" aria-labelledby="sig-title">
+  <h2 id="sig-title" class="font-display text-lg font-semibold">{T.sig}</h2>
+  <Segmented id="mode" label={T.sig} value="draw" options={[{ value: 'draw', label: T.draw, icon: 'PenLine' }, { value: 'type', label: T.type, icon: 'Type' }, { value: 'upload', label: T.upload, icon: 'Upload' }]} />
+
+  <div data-mode="draw">
+    <canvas id="pad" width="900" height="260" class="h-40 w-full touch-none rounded-lg border border-dashed border-line bg-white sm:h-52" aria-label={T.drawHint}></canvas>
+    <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted"><span>{T.drawHint}</span>
+      <button id="pad-clear" type="button" class="btn py-1 text-xs"><Icon name="Eraser" size={14} /> {T.clear}</button></div>
+  </div>
+  <div data-mode="type" hidden class="grid gap-3 sm:grid-cols-[1fr_12rem]">
+    <div><label class="label" for="typed">{T.name}</label><input id="typed" class="field" autocomplete="off" /></div>
+    <div><label class="label" for="font">{T.style}</label>
+      <div class="select-wrap"><select id="font" class="field">
+        <option value="{s}px Caveat, cursive">{T.styles[0]}</option><option value="{s}px 'Segoe Script', 'Brush Script MT', cursive">{T.styles[1]}</option><option value="italic {s}px 'Times New Roman', Georgia, serif">{T.styles[2]}</option></select></div></div>
+    <canvas id="typed-preview" width="900" height="260" class="col-span-full h-28 w-full rounded-lg border border-line bg-white"></canvas>
+  </div>
+  <div data-mode="upload" hidden class="space-y-2">
+    <FileField id="sigfile" label={T.img} empty={T.imgEmpty} hint={T.imgHint} accept="image/*" />
+    <label class="flex w-fit cursor-pointer items-center gap-2 text-sm"><input id="whiteout" type="checkbox" class="switch" checked /> {T.whiteOut}</label>
+    <canvas id="upload-preview" class="hidden max-h-32 max-w-full rounded-lg border border-line bg-[repeating-conic-gradient(#8884_0_25%,transparent_0_50%)] bg-[length:12px_12px]"></canvas>
+  </div>
+
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="w-44" id="ink-box"><ColorField id="ink" label={T.ink} value="#0b1f6b" /></div>
+    <button id="add-sig" type="button" class="btn-primary" disabled><Icon name="Signature" size={16} /> {T.add}</button>
+  </div>
+  <div class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+    <div><label class="label" for="stamp">{T.textLabel}</label><input id="stamp" class="field" autocomplete="off" /></div>
+    <button id="add-text" type="button" class="btn" disabled><Icon name="Type" size={16} /> {T.textAdd}</button>
+  </div>
+</section>
+
+<p class="mt-4 text-sm text-muted">{T.guide}</p>
+<div id="pages" class="mt-3" aria-label={T.pages}></div>
+<div class="sticky bottom-3 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-bg-2/95 p-3 backdrop-blur">
+  <button id="apply" type="button" class="btn-primary" disabled><Icon name="Download" size={16} /> {T.apply}</button>
+  <span id="count" class="text-sm text-muted"></span>
+  <span id="status" class="text-sm" role="status"></span>
+</div>
+<p class="mt-4 flex gap-2 text-xs text-muted"><Icon name="Info" size={14} class="mt-0.5" />{T.note}</p>
+<p class="mt-2 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+
+<script>
+  import { openForRender, renderPage, pdfLib, pdfError } from '../lib/pdf';
+  import { decodeImage, downloadBlob, baseName } from '../lib/files';
+  import type { PDFDocumentProxy } from 'pdfjs-dist';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { none: 'Nothing to apply yet: add a signature.', placed: 'placed', working: 'Signing…', done: 'Done: the signed PDF is downloading.', remove: 'Remove', resize: 'Resize', page: 'Page' }
+    : { none: 'Aún no hay nada que aplicar: añade una firma.', placed: 'puestas', working: 'Firmando…', done: 'Listo: se descarga el PDF firmado.', remove: 'Quitar', resize: 'Cambiar tamaño', page: 'Página' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = $<HTMLInputElement>('file'), pagesBox = $('pages'), status = $('status');
+  const val = (id: string) => ($(id) as HTMLInputElement).value;
+  const mode = () => (document.querySelector('input[name=mode]:checked') as HTMLInputElement).value;
+
+  /* ---------- 1. Crear la firma ---------- */
+  const pad = $<HTMLCanvasElement>('pad'), pctx = pad.getContext('2d')!;
+  let drawn = false;
+  const penColor = () => val('ink');
+  function padPoint(e: PointerEvent) { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * (pad.width / r.width), (e.clientY - r.top) * (pad.height / r.height)] as const; }
+  let last: readonly [number, number] | null = null;
+  pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); last = padPoint(e); drawn = true; refresh(); });
+  pad.addEventListener('pointermove', (e) => {
+    if (!last) return;
+    const p = padPoint(e);
+    pctx.strokeStyle = penColor(); pctx.lineWidth = 5 + (e.pressure && e.pressure !== 0.5 ? e.pressure * 3 : 0); pctx.lineCap = pctx.lineJoin = 'round';
+    pctx.beginPath(); pctx.moveTo(...last); pctx.lineTo(...p); pctx.stroke(); last = p;
+  });
+  const endDraw = () => { last = null; };
+  pad.addEventListener('pointerup', endDraw); pad.addEventListener('pointercancel', endDraw);
+  $('pad-clear').addEventListener('click', () => { pctx.clearRect(0, 0, pad.width, pad.height); drawn = false; refresh(); });
+
+  const typed = $<HTMLCanvasElement>('typed-preview');
+  // `font` guarda la plantilla CSS con {s} en lugar del tamaño. Se lee el texto DESPUÉS de esperar la fuente y se borra y
+  // dibuja sin pausas: así, si se teclea rápido, cada llamada repinta todo y no quedan letras superpuestas.
+  const fontAt = (size: number) => val('font').replace('{s}', String(size));
+  async function drawTyped(target = typed, color = penColor()) {
+    await document.fonts.load(fontAt(110)).catch(() => {});
+    const ctx = target.getContext('2d')!, text = val('typed').trim();
+    ctx.clearRect(0, 0, target.width, target.height);
+    if (!text) return;
+    ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    let size = 130; ctx.font = fontAt(size);
+    while (ctx.measureText(text).width > target.width - 40 && size > 20) { size -= 6; ctx.font = fontAt(size); }
+    ctx.fillText(text, target.width / 2, target.height / 2);
+  }
+  const upPrev = $<HTMLCanvasElement>('upload-preview');
+  let uploaded: HTMLCanvasElement | null = null;
+  async function loadUpload() {
+    const f = $<HTMLInputElement>('sigfile').files?.[0];
+    if (!f) { uploaded = null; upPrev.classList.add('hidden'); return refresh(); }
+    const bmp = await decodeImage(f);
+    const k = Math.min(1, 900 / bmp.width);
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    if ($<HTMLInputElement>('whiteout').checked) { // el blanco (y casi blanco) pasa a transparente, con borde suave
+      const d = ctx.getImageData(0, 0, c.width, c.height);
+      for (let i = 0; i < d.data.length; i += 4) {
+        const lum = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2];
+        d.data[i + 3] = Math.round(d.data[i + 3] * Math.min(1, Math.max(0, (245 - lum) / 70)));
+      }
+      ctx.putImageData(d, 0, 0);
+    }
+    uploaded = c; upPrev.width = c.width; upPrev.height = c.height; upPrev.getContext('2d')!.drawImage(c, 0, 0); upPrev.classList.remove('hidden');
+    refresh();
+  }
+  $('sigfile').addEventListener('change', loadUpload); $('whiteout').addEventListener('change', loadUpload);
+
+  /** Recorta el lienzo al contenido, con un poco de margen */
+  function trim(src: HTMLCanvasElement): HTMLCanvasElement | null {
+    const ctx = src.getContext('2d', { willReadFrequently: true })!, d = ctx.getImageData(0, 0, src.width, src.height).data;
+    let x0 = src.width, y0 = src.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (d[(y * src.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    const m = 6, w = x1 - x0 + 1 + m * 2, h = y1 - y0 + 1 + m * 2;
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    out.getContext('2d')!.drawImage(src, x0, y0, x1 - x0 + 1, y1 - y0 + 1, m, m, x1 - x0 + 1, y1 - y0 + 1);
+    return out;
+  }
+  async function currentSignature(): Promise<HTMLCanvasElement | null> {
+    if (mode() === 'draw') return drawn ? trim(pad) : null;
+    if (mode() === 'type') { await drawTyped(); return trim(typed); }
+    return uploaded ? trim(uploaded) : null;
+  }
+
+  function refresh() {
+    document.querySelectorAll<HTMLElement>('[data-mode]').forEach((el) => { el.hidden = el.dataset.mode !== mode(); });
+    $('ink-box').hidden = mode() === 'upload';
+    const ready = !!pdf;
+    const has = mode() === 'draw' ? drawn : mode() === 'type' ? !!val('typed').trim() : !!uploaded;
+    $<HTMLButtonElement>('add-sig').disabled = !(ready && has);
+    $<HTMLButtonElement>('add-text').disabled = !(ready && val('stamp').trim());
+  }
+  $('mode').addEventListener('change', refresh);
+  for (const id of ['typed', 'font', 'ink', 'stamp']) $(id).addEventListener('input', () => { if (id !== 'stamp') drawTyped(); refresh(); });
+
+  /* ---------- 2. Páginas del PDF y firmas colocadas ---------- */
+  interface Placed { page: number; x: number; y: number; w: number; aspect: number; canvas: HTMLCanvasElement; el: HTMLElement }
+  const placed: Placed[] = [];
+  let pdf: PDFDocumentProxy | null = null, pdfData: ArrayBuffer | null = null;
+  const wrappers: HTMLElement[] = [];
+
+  async function openPdf(file: File) {
+    status.textContent = ''; placed.length = 0; wrappers.length = 0; pagesBox.replaceChildren();
+    try {
+      pdfData = await file.arrayBuffer();
+      pdf?.loadingTask.destroy();
+      pdf = await openForRender(pdfData.slice(0));
+      const observer = new IntersectionObserver((entries) => {
+        for (const en of entries) if (en.isIntersecting) { observer.unobserve(en.target); drawPage(en.target as HTMLElement); }
+      }, { rootMargin: '700px' }); // las páginas se dibujan cuando se acercan a la pantalla
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const vp = (await pdf.getPage(n)).getViewport({ scale: 1 });
+        const w = document.createElement('div');
+        w.className = 'relative mx-auto mb-4 w-full max-w-3xl select-none overflow-hidden bg-white shadow-lg'; w.style.aspectRatio = `${vp.width} / ${vp.height}`;
+        w.dataset.page = String(n - 1);
+        const tag = document.createElement('span'); tag.className = 'absolute left-2 top-2 z-10 rounded bg-black/60 px-2 py-0.5 text-xs text-white'; tag.textContent = `${L.page} ${n}`;
+        w.append(tag); pagesBox.append(w); wrappers.push(w); observer.observe(w);
+      }
+    } catch (e) { status.className = 'text-sm text-danger'; status.textContent = pdfError(e, en); pdf = null; }
+    refresh(); updateCount();
+  }
+  async function drawPage(w: HTMLElement) {
+    const n = Number(w.dataset.page) + 1;
+    const vp = (await pdf!.getPage(n)).getViewport({ scale: 1 });
+    const canvas = await renderPage(pdf!, n, Math.min(2, (w.clientWidth * Math.min(devicePixelRatio, 2)) / vp.width));
+    canvas.className = 'absolute inset-0 size-full'; w.prepend(canvas);
+  }
+  input.addEventListener('change', () => { if (input.files?.[0]) openPdf(input.files[0]); });
+  if (input.files?.[0]) openPdf(input.files[0]); // llegó un archivo desde otra herramienta o desde "Compartir"
+
+  const updateCount = () => { $('count').textContent = placed.length ? `${placed.length} ${L.placed}` : L.none; $<HTMLButtonElement>('apply').disabled = !placed.length; };
+
+  /** La página que más se ve en pantalla */
+  function visiblePage() {
+    const mid = innerHeight / 2;
+    let best = 0, dist = Infinity;
+    wrappers.forEach((w, i) => { const r = w.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < dist) { dist = d; best = i; } });
+    return best;
+  }
+
+  function place(canvas: HTMLCanvasElement, widthFrac: number) {
+    const page = visiblePage(), wrap = wrappers[page], r = wrap.getBoundingClientRect();
+    const aspect = canvas.width / canvas.height;
+    const h = (widthFrac * r.width) / aspect / r.height; // alto como fracción del alto de la página
+    const midY = Math.min(0.9, Math.max(0.1, (innerHeight / 2 - r.top) / r.height));
+    const p: Placed = { page, x: (1 - widthFrac) / 2, y: Math.min(1 - h, Math.max(0, midY - h / 2)), w: widthFrac, aspect, canvas, el: document.createElement('div') };
+    // Si ya hay algo casi en el mismo lugar de esa página, se baja un poco para que no se encimen
+    while (placed.some((o) => o.page === page && Math.abs(o.y - p.y) < h * 0.9 && Math.abs(o.x - p.x) < 0.2) && p.y + h + h < 1) p.y += h * 1.1;
+    build(p, wrap); placed.push(p); updateCount();
+    p.el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); // que se vea dónde quedó
+  }
+
+  function build(p: Placed, wrap: HTMLElement) {
+    const el = p.el;
+    el.className = 'group absolute z-20 cursor-move touch-none rounded border border-dashed border-accent/80 hover:bg-accent/5';
+    const img = new Image(); img.src = p.canvas.toDataURL('image/png'); img.alt = ''; img.draggable = false; img.className = 'pointer-events-none size-full object-contain';
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.setAttribute('aria-label', L.remove);
+    del.className = 'absolute -right-3 -top-3 grid size-6 place-items-center rounded-full bg-danger text-xs text-white shadow';
+    const grip = document.createElement('span'); grip.setAttribute('aria-label', L.resize);
+    grip.className = 'absolute -bottom-2 -right-2 size-4 cursor-nwse-resize rounded-full border-2 border-bg bg-accent';
+    el.append(img, del, grip); wrap.append(el);
+    const layout = () => { el.style.left = `${p.x * 100}%`; el.style.top = `${p.y * 100}%`; el.style.width = `${p.w * 100}%`; el.style.aspectRatio = String(p.aspect); };
+    layout();
+    del.addEventListener('pointerdown', (e) => e.stopPropagation());
+    del.addEventListener('click', () => { el.remove(); placed.splice(placed.indexOf(p), 1); updateCount(); });
+    el.addEventListener('pointerdown', (e) => {
+      if (e.target === del) return;
+      e.preventDefault(); el.setPointerCapture(e.pointerId);
+      const resizing = e.target === grip, r = wrap.getBoundingClientRect();
+      const sx = e.clientX, sy = e.clientY, ox = p.x, oy = p.y, ow = p.w;
+      const move = (m: PointerEvent) => {
+        const dx = (m.clientX - sx) / r.width, dy = (m.clientY - sy) / r.height;
+        if (resizing) p.w = Math.min(1 - p.x, Math.max(0.05, ow + dx));
+        else { const h = (p.w * r.width) / p.aspect / r.height; p.x = Math.min(1 - p.w, Math.max(0, ox + dx)); p.y = Math.min(1 - h, Math.max(0, oy + dy)); }
+        layout();
+      };
+      const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+      el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  }
+
+  $('add-sig').addEventListener('click', async () => { const c = await currentSignature(); if (c) place(c, 0.3); });
+  $('add-text').addEventListener('click', () => {
+    const text = val('stamp').trim(); if (!text) return;
+    const c = document.createElement('canvas'), ctx = c.getContext('2d')!;
+    ctx.font = '64px Inter, Arial, sans-serif'; c.width = Math.ceil(ctx.measureText(text).width) + 24; c.height = 100;
+    ctx.font = '64px Inter, Arial, sans-serif'; ctx.fillStyle = penColor(); ctx.textBaseline = 'middle'; ctx.fillText(text, 12, 52);
+    const t = trim(c); if (t) place(t, Math.min(0.5, Math.max(0.12, t.width / 1800)));
+  });
+
+  /* ---------- 3. Aplicar al PDF con pdf-lib ---------- */
+  $('apply').addEventListener('click', async () => {
+    if (!pdfData || !placed.length) return;
+    const btn = $<HTMLButtonElement>('apply'); btn.disabled = true; status.className = 'text-sm'; status.textContent = L.working;
+    try {
+      const { PDFDocument } = await pdfLib();
+      const doc = await PDFDocument.load(pdfData.slice(0), { ignoreEncryption: false });
+      const pages = doc.getPages();
+      const embedded = new Map<HTMLCanvasElement, Awaited<ReturnType<typeof doc.embedPng>>>();
+      for (const p of placed) {
+        if (!embedded.has(p.canvas)) {
+          const blob = await new Promise<Blob>((r) => p.canvas.toBlob((b) => r(b!), 'image/png'));
+          embedded.set(p.canvas, await doc.embedPng(new Uint8Array(await blob.arrayBuffer())));
+        }
+        const page = pages[p.page], { width: W, height: H } = page.getSize(), rot = ((page.getRotation().angle % 360) + 360) % 360;
+        // Medidas en la página tal como se ve (ya girada); luego se pasan al sistema de coordenadas del PDF (origen abajo a la izquierda)
+        const Wd = rot % 180 === 0 ? W : H, Hd = rot % 180 === 0 ? H : W;
+        const dx = p.x * Wd, dy = p.y * Hd, dw = p.w * Wd, dh = dw / p.aspect;
+        const img = embedded.get(p.canvas)!;
+        const { degrees } = await pdfLib();
+        if (rot === 0) page.drawImage(img, { x: dx, y: H - dy - dh, width: dw, height: dh });
+        else if (rot === 90) page.drawImage(img, { x: dy + dh, y: dx, width: dw, height: dh, rotate: degrees(90) });
+        else if (rot === 180) page.drawImage(img, { x: W - dx, y: dy + dh, width: dw, height: dh, rotate: degrees(180) });
+        else page.drawImage(img, { x: W - dy - dh, y: H - dx, width: dw, height: dh, rotate: degrees(-90) });
+      }
+      downloadBlob(new Blob([(await doc.save()) as BlobPart], { type: 'application/pdf' }), `${baseName(input.files?.[0]?.name ?? 'documento')}-${en ? 'signed' : 'firmado'}.pdf`);
+      status.className = 'text-sm text-success'; status.textContent = L.done;
+    } catch (e) { status.className = 'text-sm text-danger'; status.textContent = pdfError(e, en); }
+    finally { btn.disabled = !placed.length; }
+  });
+  refresh(); updateCount();
+</script>

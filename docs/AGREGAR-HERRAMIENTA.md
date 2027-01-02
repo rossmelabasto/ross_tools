@@ -17,7 +17,8 @@ desde otra sesión. Si la haces en una sesión nueva, sigue esto en orden.
    clases `.btn`, `.btn-primary`, `.field`.
 3. **Registro** `src/components/ToolPage.astro`: agrega `id → componente` al mapa.
 4. **Lógica** en `src/lib/`: lo que se pueda, como funciones puras (fáciles de probar);
-   las librerías pesadas se cargan con `import()` dinámico, solo al usarlas.
+   las librerías pesadas se cargan con `import()` dinámico, solo al usarlas. Los motores y modelos
+   que pesan megas (OCR, IA, lector de códigos) se alojan en `public/`: ver [`MOTORES.md`](MOTORES.md).
 5. **Imagen para compartir**: `npm run build && npm run og` genera `public/og/<id>-es.jpg`
    y `<id>-en.jpg` (y regenera todas las demás). Se commitean porque Cloudflare no tiene
    Chromium. La herramienta sin imagen se ve con la general, no se rompe.
@@ -51,7 +52,7 @@ desde otra sesión. Si la haces en una sesión nueva, sigue esto en orden.
 
 ## 3. Textos que cambian en otros lugares (los que se olvidan)
 
-El número de herramientas ("16", ahora 17) está escrito a mano aquí:
+El número de herramientas (ahora 34) está escrito a mano aquí:
 
 | Dónde | Qué cambiar |
 |---|---|

@@ -1,0 +1,95 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Segmented from '../components/ui/Segmented.astro';
+import ColorField from '../components/ui/ColorField.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Imagen', empty: 'Elegir o soltar una imagen', hint: 'JPG, PNG, WebP, HEIC…', what: 'Qué hay en la foto', person: 'Una persona', object: 'Un objeto o producto',
+    bg: 'Fondo nuevo', transparent: 'Transparente', white: 'Blanco', color: 'Color', run: 'Quitar fondo', before: 'Original', after: 'Sin fondo', png: 'Descargar PNG', jpg: 'Descargar JPG',
+    privacy: 'La imagen no sale de tu equipo: la IA corre en tu navegador. La primera vez se descarga el modelo (5 a 13 MB) y queda guardado.',
+    tip: 'Para personas usa «Una persona» (recorta mejor el pelo). Para cosas, productos o animales, «Un objeto o producto». Con fondos muy parecidos al sujeto el recorte es menos limpio.',
+    loading: 'Descargando el modelo (solo la primera vez)…', working: 'Quitando el fondo…', done: 'Listo', err: 'No pude procesar esta imagen.' },
+  en: { file: 'Image', empty: 'Choose or drop an image', hint: 'JPG, PNG, WebP, HEIC…', what: 'What is in the photo', person: 'A person', object: 'An object or product',
+    bg: 'New background', transparent: 'Transparent', white: 'White', color: 'Color', run: 'Remove background', before: 'Original', after: 'Background removed', png: 'Download PNG', jpg: 'Download JPG',
+    privacy: 'The image never leaves your device: the AI runs in your browser. The first time it downloads the model (5 to 13 MB) and keeps it.',
+    tip: 'For people use “A person” (it cuts hair better). For things, products or animals, “An object or product”. When the background looks like the subject the cut is less clean.',
+    loading: 'Downloading the model (first time only)…', working: 'Removing the background…', done: 'Done', err: 'I could not process this image.' },
+}[lang];
+---
+<FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="image/*,.heic,.heif" />
+<div class="mt-4 grid gap-4 sm:grid-cols-2">
+  <div><span class="label">{T.what}</span>
+    <Segmented id="model" label={T.what} value="person" options={[{ value: 'person', label: T.person, icon: 'User' }, { value: 'object', label: T.object, icon: 'Package' }]} /></div>
+  <div><span class="label">{T.bg}</span>
+    <Segmented id="bgmode" label={T.bg} value="transparent" options={[{ value: 'transparent', label: T.transparent }, { value: 'white', label: T.white }, { value: 'color', label: T.color }]} /></div>
+</div>
+<div id="color-box" class="mt-3 max-w-48" hidden><ColorField id="bgcolor" label={T.color} value="#afff00" /></div>
+<div class="mt-4 flex flex-wrap gap-2">
+  <button id="run" type="button" class="btn-primary" disabled><Icon name="WandSparkles" size={16} /> <span>{T.run}</span></button>
+  <button id="dl-png" type="button" class="btn" hidden><Icon name="Download" size={16} /> {T.png}</button>
+  <button id="dl-jpg" type="button" class="btn" hidden><Icon name="Download" size={16} /> {T.jpg}</button>
+</div>
+<progress id="bar" class="mt-3 hidden h-2 w-full accent-[var(--color-accent)]" max="1" value="0"></progress>
+<p id="status" class="mt-2 text-sm" role="status"></p>
+<div id="out" hidden class="mt-4 grid gap-4 sm:grid-cols-2">
+  <figure><figcaption class="label">{T.before}</figcaption><div id="before" class="overflow-hidden rounded-xl border border-line bg-bg-2 [&>img]:h-auto [&>img]:w-full"></div></figure>
+  <figure><figcaption class="label">{T.after}</figcaption>
+    <div id="after" class="overflow-hidden rounded-xl border border-line bg-[repeating-conic-gradient(#8884_0_25%,transparent_0_50%)] bg-[length:16px_16px] [&>canvas]:h-auto [&>canvas]:w-full"></div></figure>
+</div>
+<p class="mt-4 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+<p class="mt-2 flex gap-2 text-xs text-muted"><Icon name="Lightbulb" size={14} class="mt-0.5" />{T.tip}</p>
+
+<script>
+  import { removeBackground, withBackground, type BgModel } from '../lib/bg-remove';
+  import { downloadBlob, baseName } from '../lib/files';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { loading: 'Downloading the model (first time only)…', working: 'Removing the background…', done: 'Done', err: 'I could not process this image.' }
+    : { loading: 'Descargando el modelo (solo la primera vez)…', working: 'Quitando el fondo…', done: 'Listo', err: 'No pude procesar esta imagen.' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = $<HTMLInputElement>('file'), status = $('status'), bar = $<HTMLProgressElement>('bar'), run = $<HTMLButtonElement>('run');
+  const radio = (n: string) => (document.querySelector(`input[name=${n}]:checked`) as HTMLInputElement).value;
+  let cutout: HTMLCanvasElement | null = null, previewUrl = '';
+  input.addEventListener('change', () => { run.disabled = !input.files?.length; });
+  if (input.files?.length) run.disabled = false; // llegó un archivo desde otra herramienta o desde "Compartir"
+
+  const bgColor = () => { const m = radio('bgmode'); return m === 'transparent' ? null : m === 'white' ? '#ffffff' : $<HTMLInputElement>('bgcolor').value; };
+  function paint() { // el recorte ya está hecho: cambiar el fondo no vuelve a correr la IA
+    if (!cutout) return;
+    const c = withBackground(cutout, bgColor());
+    const view = document.createElement('canvas'); view.width = c.width; view.height = c.height; view.getContext('2d')!.drawImage(c, 0, 0);
+    $('after').replaceChildren(view);
+    $('dl-jpg').hidden = !bgColor(); // el JPG no guarda transparencia: solo si hay fondo
+  }
+  const onBg = () => { $('color-box').hidden = radio('bgmode') !== 'color'; paint(); };
+  $('bgmode').addEventListener('change', onBg);
+  $('bgcolor').addEventListener('input', paint);
+
+  run.addEventListener('click', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    run.disabled = true; status.className = 'mt-2 text-sm'; status.textContent = L.loading;
+    bar.classList.remove('hidden'); bar.value = 0;
+    try {
+      cutout = await removeBackground(file, radio('model') as BgModel, (p) => { bar.value = p; if (p >= 1) status.textContent = L.working; });
+      status.textContent = L.working;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      const img = document.createElement('img'); img.src = previewUrl; img.alt = '';
+      $('before').replaceChildren(img);
+      $('out').hidden = false; $('dl-png').hidden = false;
+      paint();
+      status.className = 'mt-2 text-sm text-success'; status.textContent = L.done;
+    } catch { status.className = 'mt-2 text-sm text-danger'; status.textContent = L.err; }
+    finally { run.disabled = false; bar.classList.add('hidden'); }
+  });
+
+  const save = (type: 'image/png' | 'image/jpeg', ext: string) => {
+    if (!cutout) return;
+    withBackground(cutout, bgColor() ?? (type === 'image/jpeg' ? '#ffffff' : null)).toBlob((b) => b && downloadBlob(b, `${baseName(input.files?.[0]?.name ?? 'image')}-${en ? 'no-bg' : 'sin-fondo'}.${ext}`), type, 0.95);
+  };
+  $('dl-png').addEventListener('click', () => save('image/png', 'png'));
+  $('dl-jpg').addEventListener('click', () => save('image/jpeg', 'jpg'));
+</script>

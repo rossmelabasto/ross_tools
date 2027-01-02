@@ -1,0 +1,120 @@
+---
+import type { Lang } from '../i18n';
+import FileField from '../components/ui/FileField.astro';
+import Segmented from '../components/ui/Segmented.astro';
+import Icon from '../components/ui/Icon.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = {
+  es: { file: 'Imagen o PDF escaneado', empty: 'Elegir o soltar un archivo', hint: 'JPG, PNG, WebP… o un PDF de escaneos', lang: 'Idioma del texto', both: 'Español + inglés', es: 'Español', en: 'Inglés',
+    searchable: 'Crear también un PDF con texto seleccionable', run: 'Reconocer texto', text: 'Texto reconocido', copy: 'Copiar', copied: 'Copiado', txt: 'Descargar .txt', pdf: 'Descargar PDF con texto',
+    privacy: 'El archivo no sale de tu equipo: el reconocimiento corre en tu navegador. La primera vez se descarga el motor (unos 7 MB) y queda guardado.',
+    tip: 'Funciona mejor con fotos rectas, bien iluminadas y de al menos 150 ppp. El texto a mano y las letras muy decoradas se reconocen peor.' },
+  en: { file: 'Image or scanned PDF', empty: 'Choose or drop a file', hint: 'JPG, PNG, WebP… or a PDF of scans', lang: 'Text language', both: 'Spanish + English', es: 'Spanish', en: 'English',
+    searchable: 'Also create a PDF with selectable text', run: 'Recognize text', text: 'Recognized text', copy: 'Copy', copied: 'Copied', txt: 'Download .txt', pdf: 'Download PDF with text',
+    privacy: 'Your file never leaves your device: recognition runs in your browser. The first time it downloads the engine (about 7 MB) and keeps it.',
+    tip: 'It works best with straight, well-lit photos of at least 150 dpi. Handwriting and very decorative fonts are recognized worse.' },
+}[lang];
+---
+<FileField id="file" label={T.file} empty={T.empty} hint={T.hint} accept="image/*,application/pdf,.pdf" />
+<div class="mt-4 space-y-3">
+  <div><span class="label">{T.lang}</span>
+    <Segmented id="lang" label={T.lang} value="spa+eng" options={[{ value: 'spa+eng', label: T.both }, { value: 'spa', label: T.es }, { value: 'eng', label: T.en }]} /></div>
+  <label class="flex w-fit cursor-pointer items-center gap-2 text-sm"><input id="searchable" type="checkbox" class="switch" /> {T.searchable}</label>
+  <button id="run" type="button" class="btn-primary" disabled><Icon name="ScanText" size={16} /> <span>{T.run}</span></button>
+</div>
+<progress id="bar" class="mt-3 hidden h-2 w-full accent-[var(--color-accent)]" max="1" value="0"></progress>
+<p id="status" class="mt-2 text-sm" role="status"></p>
+<section id="out" hidden class="mt-4">
+  <div class="mb-2 flex flex-wrap items-center gap-2">
+    <h2 class="mr-auto font-display text-lg font-semibold">{T.text}</h2>
+    <button id="copy" type="button" class="btn py-1 text-sm"><Icon name="Copy" size={14} /> <span>{T.copy}</span></button>
+    <button id="dl-txt" type="button" class="btn py-1 text-sm"><Icon name="Download" size={14} /> {T.txt}</button>
+    <button id="dl-pdf" type="button" class="btn py-1 text-sm" hidden><Icon name="FileText" size={14} /> {T.pdf}</button>
+  </div>
+  <textarea id="text" class="field min-h-72 font-mono text-sm" aria-label={T.text}></textarea>
+</section>
+<p class="mt-4 flex gap-2 text-xs text-muted"><Icon name="ShieldCheck" size={14} class="mt-0.5" />{T.privacy}</p>
+<p class="mt-2 flex gap-2 text-xs text-muted"><Icon name="Lightbulb" size={14} class="mt-0.5" />{T.tip}</p>
+
+<script>
+  import { recognize, type OcrLang } from '../lib/ocr';
+  import { openForRender, renderPage, pdfLib, pdfError } from '../lib/pdf';
+  import { decodeImage, downloadBlob, baseName } from '../lib/files';
+  const en = document.documentElement.lang === 'en';
+  const L = en ? { prep: 'Preparing the engine (first time only)…', page: 'Reading page {n} of {t}…', read: 'Reading…', done: 'Done', conf: 'confidence', copy: 'Copy', copied: 'Copied', empty: 'I found no text. Try a sharper image.', pages: 'pages' }
+    : { prep: 'Preparando el motor (solo la primera vez)…', page: 'Leyendo la página {n} de {t}…', read: 'Leyendo…', done: 'Listo', conf: 'confianza', copy: 'Copiar', copied: 'Copiado', empty: 'No encontré texto. Prueba con una imagen más nítida.', pages: 'páginas' };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = $<HTMLInputElement>('file'), status = $('status'), bar = $<HTMLProgressElement>('bar'), run = $<HTMLButtonElement>('run');
+  let pdfBytes: Uint8Array | null = null;
+  input.addEventListener('change', () => { run.disabled = !input.files?.length; });
+  if (input.files?.length) run.disabled = false; // llegó un archivo desde otra herramienta o desde "Compartir"
+
+  // Avance de un solo reconocimiento (0..1) repartido entre las páginas
+  let pageNo = 0, pageTotal = 1;
+  const onStatus = (s: string, p: number) => {
+    if (s === 'recognizing text') { bar.value = (pageNo + p) / pageTotal; }
+    else if (pageNo === 0) status.textContent = L.prep;
+  };
+
+  run.addEventListener('click', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    run.disabled = true; $('out').hidden = true; pdfBytes = null;
+    status.className = 'mt-2 text-sm'; bar.classList.remove('hidden'); bar.value = 0;
+    const lang = (document.querySelector('input[name=lang]:checked') as HTMLInputElement).value as OcrLang;
+    const wantPdf = $<HTMLInputElement>('searchable').checked;
+    try {
+      const texts: string[] = [], pdfs: Uint8Array[] = [];
+      let conf = 0;
+      status.textContent = L.prep;
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      if (isPdf) {
+        const doc = await openForRender(await file.arrayBuffer());
+        pageTotal = doc.numPages;
+        for (let n = 1; n <= doc.numPages; n++) {
+          pageNo = n - 1;
+          status.textContent = L.page.replace('{n}', String(n)).replace('{t}', String(doc.numPages));
+          const canvas = await renderPage(doc, n, 200 / 72); // 200 ppp: buen equilibrio entre precisión y velocidad
+          const r = await recognize(canvas, lang, wantPdf, onStatus);
+          texts.push(r.text.trim()); conf += r.confidence; if (r.pdf) pdfs.push(r.pdf);
+        }
+        doc.loadingTask.destroy();
+        conf /= doc.numPages;
+      } else {
+        pageNo = 0; pageTotal = 1; status.textContent = L.read;
+        const bmp = await decodeImage(file);
+        const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+        c.getContext('2d')!.drawImage(bmp, 0, 0);
+        const r = await recognize(c, lang, wantPdf, onStatus);
+        texts.push(r.text.trim()); conf = r.confidence; if (r.pdf) pdfs.push(r.pdf);
+      }
+      const text = texts.join('\n\n');
+      $<HTMLTextAreaElement>('text').value = text;
+      $('out').hidden = false;
+      status.className = `mt-2 text-sm ${text ? 'text-success' : 'text-danger'}`;
+      status.textContent = text ? `${L.done} · ${texts.length > 1 ? `${texts.length} ${L.pages} · ` : ''}${L.conf} ${Math.round(conf)} %` : L.empty;
+      if (pdfs.length) {
+        if (pdfs.length === 1) pdfBytes = pdfs[0];
+        else { // varias páginas: se unen con pdf-lib
+          const { PDFDocument } = await pdfLib();
+          const out = await PDFDocument.create();
+          for (const b of pdfs) { const src = await PDFDocument.load(b); const [p] = await out.copyPages(src, [0]); out.addPage(p); }
+          pdfBytes = await out.save();
+        }
+      }
+      $('dl-pdf').hidden = !pdfBytes;
+    } catch (e) {
+      status.className = 'mt-2 text-sm text-danger'; status.textContent = isPdfError(e) ? pdfError(e, en) : String((e as Error)?.message ?? e);
+    } finally { run.disabled = false; bar.classList.add('hidden'); }
+  });
+  const isPdfError = (e: unknown) => /pdf/i.test(String((e as Error)?.name ?? ''));
+
+  const base = () => baseName(input.files?.[0]?.name ?? 'ocr');
+  $('copy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText($<HTMLTextAreaElement>('text').value);
+    const s = $('copy').querySelector('span')!; s.textContent = L.copied; setTimeout(() => (s.textContent = L.copy), 1500);
+  });
+  $('dl-txt').addEventListener('click', () => downloadBlob(new Blob([$<HTMLTextAreaElement>('text').value], { type: 'text/plain;charset=utf-8' }), `${base()}.txt`));
+  $('dl-pdf').addEventListener('click', () => pdfBytes && downloadBlob(new Blob([pdfBytes as BlobPart], { type: 'application/pdf' }), `${base()}-ocr.pdf`));
+</script>
