@@ -85,7 +85,9 @@ async function post(p: Payload): Promise<boolean> {
 }
 function dispatch(p: Payload) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return void writeQueue([...readQueue(), p]);
-  post(p).then((ok) => { if (!ok) writeQueue([...readQueue(), p]); });
+  // Si falla con conexión, esperamos un poco antes de encolar: cuando el fallo viene de que la página navegó (el WebView cancela
+  // el envío aunque ya llegó), ese temporizador muere con la página y no se duplica el evento; si fue la red, la página sigue viva.
+  post(p).then((ok) => { if (!ok) setTimeout(() => writeQueue([...readQueue(), p]), 1500); });
 }
 export async function flushQueue(): Promise<void> {
   const q = readQueue();

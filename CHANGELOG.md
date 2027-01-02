@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.1
+
+### Fixed
+
+- In the Android app, tapping a link could be counted twice in the statistics: the WebView cancels the request when the page navigates and the event was then re-sent from the offline queue. Failed sends are now queued only if the page is still alive 1.5 s later.
+
 ## 0.23.0
 
 ### Added

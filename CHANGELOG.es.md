@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.23.1
+
+### Corregido
+
+- En la app de Android, tocar un enlace podía contarse dos veces en las estadísticas: el WebView cancela la petición al navegar y el evento se reenviaba desde la cola sin conexión. Ahora un envío fallido solo se encola si la página sigue viva 1,5 s después.
+
 ## 0.23.0
 
 ### Añadido
