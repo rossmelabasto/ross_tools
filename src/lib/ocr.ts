@@ -1,6 +1,7 @@
 // OCR (imagen o PDF a texto) con Tesseract compilado a WebAssembly, 100 % en el navegador.
 // Todo se sirve desde este mismo sitio (/ocr/): el worker, el motor (.wasm.js) y los idiomas (español e inglés, "best_int").
 // Los archivos se copian de node_modules (tesseract.js/dist/worker.min.js, tesseract.js-core, @tesseract.js-data/*).
+import { isNative } from './native';
 export type OcrLang = 'spa' | 'eng' | 'spa+eng';
 
 // ¿El navegador entiende WebAssembly SIMD? (el motor con SIMD es bastante más rápido; si no, el sin SIMD)
@@ -18,6 +19,8 @@ async function getWorker(lang: OcrLang) {
     workerPath: '/ocr/worker.min.js',
     corePath: hasSimd() ? '/ocr/tesseract-core-simd-lstm.wasm.js' : '/ocr/tesseract-core-lstm.wasm.js',
     langPath: '/ocr',
+    // El empaquetado de Android descomprime los .gz de los assets: en la app los idiomas se llaman eng.traineddata, sin .gz
+    gzip: !isNative(),
     workerBlobURL: false,
     logger: (m: { status: string; progress: number }) => onStatus?.(m.status, m.progress),
   });
