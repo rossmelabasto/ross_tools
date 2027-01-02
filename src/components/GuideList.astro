@@ -1,0 +1,27 @@
+---
+// Índice de guías: lista cada artículo con su descripción.
+import Base from '../layouts/Base.astro';
+import { articles, articleUrl } from '../data/articles';
+import { ui, prefix, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const other: Lang = lang === 'es' ? 'en' : 'es';
+const base = (l: Lang) => (l === 'es' ? '/guias' : '/en/guides');
+const abs = (p: string) => new URL(p, Astro.site).href;
+const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: t.guides, inLanguage: lang, url: abs(base(lang)),
+  hasPart: articles.map((a) => ({ '@type': 'Article', headline: a[lang].title, url: abs(articleUrl(a, lang)) })) };
+---
+<Base lang={lang} title={`${t.guides} · Ross Tools`} description={t.guidesDesc} altPath={base(other)} jsonLd={jsonLd}>
+  <nav class="mb-4 text-sm text-muted" aria-label={t.breadcrumbs}><a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a></nav>
+  <h1 class="font-display text-3xl font-bold sm:text-4xl">{t.guides}</h1>
+  <p class="mt-2 max-w-2xl text-muted">{t.guidesDesc}</p>
+  <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+    {articles.map((a) => (
+      <li><a href={articleUrl(a, lang)} class="card block h-full transition hover:-translate-y-0.5 hover:border-accent motion-reduce:hover:translate-y-0">
+        <span class="block font-semibold">{a[lang].title}</span>
+        <span class="mt-1 block text-sm text-muted">{a[lang].description}</span>
+      </a></li>
+    ))}
+  </ul>
+</Base>

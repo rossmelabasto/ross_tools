@@ -1,0 +1,8 @@
+---
+import Article from '../../../layouts/Article.astro';
+import { articles } from '../../../data/articles';
+export function getStaticPaths() {
+  return articles.map((a) => ({ params: { slug: a.en.slug }, props: { article: a } }));
+}
+---
+<Article article={Astro.props.article} lang="en" />

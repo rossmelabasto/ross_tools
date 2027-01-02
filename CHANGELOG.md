@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0
+
+### Added
+
+- **Guides section** (`/guias/` and `/en/guides/`) with eight articles that answer concrete searches: merge PDFs without uploading them, what you lose when compressing a PDF, sign a PDF for free (and what that signature is worth), Word to PDF without uploading, image or scanned PDF to text (OCR), remove a background without uploading the photo, password-protect a PDF, and how to check whether a website uploads your files (Network tab and offline test).
+- Each guide has Article and BreadcrumbList structured data, links to the tools it recommends, and links to other guides. Tool pages list their related guides, and the footer links to the index.
+
 ## 0.21.0
 
 ### Added

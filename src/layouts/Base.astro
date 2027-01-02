@@ -101,7 +101,7 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       <div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-muted">
         <p>{t.footer}</p>
         <p>
-          <button id="install" type="button" hidden class="underline hover:text-accent-text">{t.install}</button><span id="install-sep" hidden>{' · '}</span><a class="underline hover:text-accent-text" href={suggestPath[lang]}>{t.suggestBtn}</a>{' · '}{t.madeBy} <a class="underline hover:text-accent-text" href="https://portfolio.rossmel.com">Rossmel</a>{' · '}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools">{t.openSource}</a>
+          <button id="install" type="button" hidden class="underline hover:text-accent-text">{t.install}</button><span id="install-sep" hidden>{' · '}</span><a class="underline hover:text-accent-text" href={lang === 'es' ? '/guias' : '/en/guides'}>{t.guides}</a>{' · '}<a class="underline hover:text-accent-text" href={suggestPath[lang]}>{t.suggestBtn}</a>{' · '}{t.madeBy} <a class="underline hover:text-accent-text" href="https://portfolio.rossmel.com">Rossmel</a>{' · '}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools">{t.openSource}</a>
         </p>
       </div>
     </footer>

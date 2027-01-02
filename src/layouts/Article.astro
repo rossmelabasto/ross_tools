@@ -1,0 +1,56 @@
+---
+// Plantilla de una guía: SEO (Article + BreadcrumbList), texto con secciones, herramientas recomendadas y otras guías.
+import Base from './Base.astro';
+import ToolCard from '../components/ToolCard.astro';
+import Icon from '../components/ui/Icon.astro';
+import { articles, articleUrl, type Article } from '../data/articles';
+import { toolById } from '../data/tools';
+import { ui, prefix, type Lang } from '../i18n';
+
+interface Props { article: Article; lang: Lang }
+const { article, lang } = Astro.props;
+const A = article[lang];
+const t = ui[lang];
+const abs = (p: string) => new URL(p, Astro.site).href;
+const listPath = lang === 'es' ? '/guias' : '/en/guides';
+const otherLang: Lang = lang === 'es' ? 'en' : 'es';
+const tools = article.tools.map((id) => toolById(id));
+const more = articles.filter((x) => x.id !== article.id).slice(0, 4);
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'Article', headline: A.title, description: A.description, inLanguage: lang,
+    datePublished: article.date, dateModified: article.date, mainEntityOfPage: abs(articleUrl(article, lang)),
+    author: { '@type': 'Person', name: 'Rossmel' }, publisher: { '@type': 'Organization', name: 'Ross Tools', url: abs('/') } },
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t.home, item: abs(`${prefix(lang)}/`) },
+    { '@type': 'ListItem', position: 2, name: t.guides, item: abs(listPath) },
+    { '@type': 'ListItem', position: 3, name: A.title, item: abs(articleUrl(article, lang)) } ] },
+];
+---
+<Base lang={lang} title={A.title.length + 13 <= 60 ? `${A.title} · Ross Tools` : A.title} description={A.description} altPath={articleUrl(article, otherLang)} jsonLd={jsonLd}>
+  <nav class="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-muted" aria-label={t.breadcrumbs}>
+    <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> <Icon name="ChevronRight" size={14} />
+    <a href={listPath} class="hover:text-accent-text">{t.guides}</a>
+  </nav>
+  <article class="max-w-3xl">
+    <h1 class="font-display text-3xl font-bold break-words sm:text-4xl">{A.title}</h1>
+    <p class="mt-4 text-lg text-muted">{A.intro}</p>
+    {A.sections.map((s) => (
+      <section class="mt-8">
+        <h2 class="mb-3 font-display text-xl font-semibold">{s.h}</h2>
+        {s.p?.map((x) => <p class="mb-3 text-muted">{x}</p>)}
+        {s.ol && <ol class="list-decimal space-y-1.5 pl-5 text-muted marker:font-semibold marker:text-accent-text">{s.ol.map((x) => <li>{x}</li>)}</ol>}
+        {s.ul && <ul class="list-disc space-y-1.5 pl-5 text-muted marker:text-accent-text">{s.ul.map((x) => <li>{x}</li>)}</ul>}
+      </section>
+    ))}
+  </article>
+
+  <section class="mt-10 border-t border-line pt-6" aria-labelledby="try">
+    <h2 id="try" class="mb-3 font-display text-xl font-semibold">{t.tryIt}</h2>
+    <ul class="grid gap-3 sm:grid-cols-2">{tools.map((x) => <li><ToolCard tool={x} lang={lang} /></li>)}</ul>
+  </section>
+
+  <section class="mt-10 border-t border-line pt-6" aria-labelledby="more">
+    <h2 id="more" class="mb-3 font-display text-xl font-semibold">{t.moreGuides}</h2>
+    <ul class="space-y-2">{more.map((x) => <li><a class="underline hover:text-accent-text" href={articleUrl(x, lang)}>{x[lang].title}</a></li>)}</ul>
+  </section>
+</Base>

@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.22.0
+
+### Añadido
+
+- **Sección de guías** (`/guias/` y `/en/guides/`) con ocho artículos que responden búsquedas concretas: unir PDF sin subirlos, qué pierdes al comprimir un PDF, firmar un PDF gratis (y qué valor tiene esa firma), Word a PDF sin subirlo, imagen o PDF escaneado a texto (OCR), quitar el fondo sin subir la foto, ponerle contraseña a un PDF y cómo comprobar si una web sube tus archivos (pestaña Red y prueba sin conexión).
+- Cada guía tiene datos estructurados Article y BreadcrumbList, enlaza a las herramientas que recomienda y a otras guías. Las páginas de herramientas listan sus guías relacionadas y el pie de página enlaza al índice.
+
 ## 0.21.0
 
 ### Añadido
