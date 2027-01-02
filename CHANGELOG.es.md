@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.20.1
+
+### Corregido
+
+- **App de Android: OCR.** Se quedaba en «Preparando el motor» porque Android descomprime los `.gz` de los assets de la app, así que los idiomas se llaman `eng.traineddata` ahí, sin `.gz`. Ahora la app pide los nombres correctos. La versión web no estaba afectada.
+
 ## 0.20.0
 
 ### Nuevo

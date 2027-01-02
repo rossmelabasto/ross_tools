@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.1
+
+### Fixed
+
+- **Android app: OCR.** It hung on "Preparing the engine" because Android unpacks the `.gz` files of the app's assets, so the language data is named `eng.traineddata` there, not `.gz`. The app now asks for the right names. The web version was not affected.
+
 ## 0.20.0
 
 ### New
