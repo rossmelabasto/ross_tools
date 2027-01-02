@@ -75,6 +75,10 @@ src/lib/                 pure functions (text, encoding), testable in Node
 
 Adding a tool: an entry in `src/data/tools.ts` + `src/tools/<id>.astro` + register it in `src/components/ToolPage.astro`.
 
+## Guides (`/guias/`, `/en/guides/`)
+
+Articles that answer concrete searches ("merge PDFs without uploading them", "sign a PDF for free"…). They live in `src/data/articles.ts` (ES and EN together), rendered by `layouts/Article.astro` with Article and BreadcrumbList structured data. Tool pages link to their related guides. To add one: a new entry in `articles.ts` (title ≤ 60 characters, description 120-160) and check that every technical claim matches the tool's real behaviour.
+
 ## Tool suggestions (`/sugerir`, `/en/suggest`)
 
 The only server-side piece: a Cloudflare Pages Function (`functions/api/suggest.ts`) that stores suggestions in
