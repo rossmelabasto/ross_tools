@@ -1,0 +1,89 @@
+---
+// Privacidad y estadísticas: dice con exactitud qué se mide y deja apagarlo. El código que mide es src/lib/stats.ts.
+import Base from '../layouts/Base.astro';
+import Icon from './ui/Icon.astro';
+import { ui, prefix, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const es = lang === 'es';
+const T = es ? {
+  title: 'Privacidad y estadísticas · Ross Tools',
+  desc: 'Tus archivos nunca salen de tu equipo. Qué estadísticas anónimas de uso medimos en Ross Tools (web y app), qué no, y cómo desactivarlas.',
+  h1: 'Privacidad y estadísticas',
+  lead: 'Tus archivos no se suben: se procesan en tu navegador o en tu teléfono. Lo que sí medimos es cómo se usa el sitio, de forma anónima, para arreglar errores y mejorar lo que más se usa.',
+  noH: 'Lo que no hacemos',
+  no: ['No subimos tus archivos, ni guardamos su contenido ni su nombre.', 'No leemos lo que escribes en campos de texto (textos, contraseñas, JSON, enlaces…).', 'No usamos cookies, cuentas ni identificadores que te sigan de un día a otro.', 'No hay publicidad ni vendemos ni compartimos datos con nadie.'],
+  yesH: 'Lo que sí medimos',
+  yes: ['Qué páginas y herramientas se abren y qué botones se tocan.', 'Las opciones que eliges en listas, casillas y deslizadores (por ejemplo, la calidad «media»), no lo que escribes.', 'De cada archivo que añades: solo el tipo (pdf, png…), un tamaño aproximado («1–10 MB») y cuántos son. Nunca su nombre.', 'Si una operación terminó bien o con error, y cuánto tardó.', 'Las búsquedas de la portada que no dieron resultado (texto corto y depurado), para saber qué herramienta falta.', 'Errores técnicos, con el mensaje depurado: sin nombres de archivo, correos ni números largos.', 'Tu dispositivo: tamaño de pantalla, sistema y navegador, idioma, memoria y núcleos aproximados y tipo de conexión. Sirven para reproducir un error en un equipo parecido.', 'Tu país (se deduce de la IP, que no se guarda) y si usas la web, la app instalada (PWA) o la app de Android.'],
+  whereH: 'Dónde se guardan',
+  where: 'En un servidor propio (stats.rossmel.com, con Umami de código abierto), sin servicios de publicidad de por medio. En la web, además, Cloudflare Web Analytics cuenta visitas sin cookies; no se usa dentro de la app de Android. En la app, si no hay conexión, los eventos esperan en el teléfono y se envían al volver.',
+  offH: 'Desactivarlas',
+  off: 'Respetamos «No rastrear» (DNT) y el control global de privacidad (GPC) de tu navegador. También puedes apagarlas aquí, en este dispositivo:',
+  on: 'Estadísticas activadas en este dispositivo', offText: 'Estadísticas desactivadas en este dispositivo', blocked: 'Tu navegador envía «No rastrear» o el control de privacidad: no se mide nada.',
+  btnOff: 'Desactivar estadísticas', btnOn: 'Activar estadísticas',
+  code: 'El código que mide es público: ', link: 'src/lib/stats.ts',
+} : {
+  title: 'Privacy and statistics · Ross Tools',
+  desc: 'Your files never leave your device. Which anonymous usage statistics Ross Tools (web and app) measures, what it does not, and how to turn them off.',
+  h1: 'Privacy and statistics',
+  lead: 'Your files are never uploaded: they are processed in your browser or on your phone. What we do measure is how the site is used, anonymously, to fix bugs and improve what people use most.',
+  noH: 'What we do not do',
+  no: ['We do not upload your files, and we never store their content or their name.', 'We do not read what you type into text fields (text, passwords, JSON, links…).', 'We use no cookies, accounts or identifiers that follow you from one day to the next.', 'There is no advertising, and we neither sell nor share data with anyone.'],
+  yesH: 'What we do measure',
+  yes: ['Which pages and tools are opened and which buttons are tapped.', 'The options you pick in lists, checkboxes and sliders (for example, “medium” quality), not what you type.', 'For each file you add: only its type (pdf, png…), an approximate size (“1–10 MB”) and how many. Never its name.', 'Whether an operation succeeded or failed, and how long it took.', 'Searches on the home page that returned nothing (short, scrubbed text), to learn which tool is missing.', 'Technical errors, with the message scrubbed: no file names, emails or long numbers.', 'Your device: screen size, system and browser, language, approximate memory and cores, and connection type. They help reproduce a bug on a similar device.', 'Your country (derived from the IP, which is not stored) and whether you use the web, the installed app (PWA) or the Android app.'],
+  whereH: 'Where it is stored',
+  where: 'On our own server (stats.rossmel.com, running open-source Umami), with no ad services involved. On the web, Cloudflare Web Analytics also counts visits without cookies; it is not used inside the Android app. In the app, when offline, events wait on the phone and are sent when you are back online.',
+  offH: 'Turning it off',
+  off: 'We honour your browser’s Do Not Track (DNT) and Global Privacy Control (GPC) signals. You can also switch it off here, on this device:',
+  on: 'Statistics are on for this device', offText: 'Statistics are off for this device', blocked: 'Your browser sends Do Not Track or the privacy control: nothing is measured.',
+  btnOff: 'Turn statistics off', btnOn: 'Turn statistics on',
+  code: 'The code that measures is public: ', link: 'src/lib/stats.ts',
+};
+---
+<Base lang={lang} title={T.title} description={T.desc} altPath={es ? '/en/privacy' : '/privacidad'}>
+  <nav class="mb-4 flex items-center gap-1.5 text-sm text-muted">
+    <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> <Icon name="ChevronRight" size={14} /> <span>{T.h1}</span>
+  </nav>
+  <h1 class="flex items-center gap-3 font-display text-3xl font-bold sm:text-4xl">
+    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink sm:size-12"><Icon name="ShieldCheck" size={24} /></span>
+    <span class="min-w-0">{T.h1}</span>
+  </h1>
+  <p class="mt-2 max-w-2xl text-muted">{T.lead}</p>
+
+  <div class="mt-8 max-w-3xl space-y-8">
+    <section aria-labelledby="no-h">
+      <h2 id="no-h" class="font-display text-xl font-semibold">{T.noH}</h2>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-muted">{T.no.map((x) => <li>{x}</li>)}</ul>
+    </section>
+    <section aria-labelledby="yes-h">
+      <h2 id="yes-h" class="font-display text-xl font-semibold">{T.yesH}</h2>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-muted">{T.yes.map((x) => <li>{x}</li>)}</ul>
+    </section>
+    <section aria-labelledby="where-h">
+      <h2 id="where-h" class="font-display text-xl font-semibold">{T.whereH}</h2>
+      <p class="mt-2 text-muted">{T.where}</p>
+    </section>
+    <section aria-labelledby="off-h" class="card space-y-3" data-texts={JSON.stringify({ on: T.on, off: T.offText, blocked: T.blocked, btnOff: T.btnOff, btnOn: T.btnOn })} id="stats-box">
+      <h2 id="off-h" class="font-display text-xl font-semibold">{T.offH}</h2>
+      <p class="text-muted">{T.off}</p>
+      <p id="stats-state" class="font-medium" role="status"></p>
+      <button id="stats-toggle" type="button" class="btn-primary" data-track="stats-toggle"></button>
+    </section>
+    <p class="text-sm text-muted">{T.code}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools/blob/main/src/lib/stats.ts" rel="noopener">{T.link}</a></p>
+  </div>
+
+  <script>
+    import { statsEnabled, setStatsEnabled, blockedByBrowser } from '../lib/stats';
+    const box = document.getElementById('stats-box')!, T = JSON.parse(box.dataset.texts!);
+    const state = document.getElementById('stats-state')!, btn = document.getElementById('stats-toggle') as HTMLButtonElement;
+    const paint = () => {
+      if (blockedByBrowser()) { state.textContent = T.blocked; btn.hidden = true; return; }
+      const on = statsEnabled();
+      state.textContent = on ? T.on : T.off;
+      btn.textContent = on ? T.btnOff : T.btnOn;
+    };
+    btn.addEventListener('click', () => { setStatsEnabled(!statsEnabled()); paint(); });
+    paint();
+  </script>
+</Base>

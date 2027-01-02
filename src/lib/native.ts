@@ -15,6 +15,8 @@ export async function nativeSave(blob: Blob, name: string): Promise<void> {
   const safe = name.replace(/[^\w.\-() ]+/g, '_');
   const { uri } = await Filesystem.writeFile({ path: safe, data: await toBase64(blob), directory: Directory.Cache });
   await Share.share({ title: safe, url: uri, dialogTitle: safe });
+  const { track, extOf } = await import('./stats');
+  track('download', { ext: extOf(safe), via: 'share-sheet' }); // estadísticas: solo la extensión
 }
 
 /** Captura en toda la app los enlaces `<a download href="blob:…">` (varias herramientas los crean a mano) y los manda a nativeSave */
@@ -102,6 +104,8 @@ export async function initShareTarget(): Promise<void> {
         return new File([blob], f.name, { type: f.type || blob.type });
       }));
       await putInbox(got);
+      const { track, extOf, sizeBucket } = await import('./stats');
+      track('file_add', { count: got.length, exts: [...new Set(got.map((f) => extOf(f.name)))].join(','), size: sizeBucket(got.reduce((n, f) => n + f.size, 0)), via: 'share' });
       location.href = '/?shared=1';
     } catch (err) { console.error(err); }
   });

@@ -175,5 +175,6 @@ const catalog = tools.map((x) => ({ id: x.id, accepts: x.accepts ?? [], url: too
       any ||= visible > 0;
     });
     document.getElementById('no-results')!.classList.toggle('hidden', any);
+    document.dispatchEvent(new CustomEvent('rt:search', { detail: { q: input.value.trim(), any } })); // estadísticas: solo cuenta las búsquedas sin resultado
   });
 </script>

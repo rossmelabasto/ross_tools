@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.23.0
+
+### Añadido
+
+- **Estadísticas anónimas de uso**, iguales en la web, la PWA instalada y la app de Android, con un `source` en cada evento para distinguirlas. Páginas, toques en herramientas, opciones elegidas en listas, casillas y deslizadores, tipo y tamaño aproximado de los archivos (nunca el nombre ni el contenido), éxito o error y cuánto tardó, descargas, flujos, búsquedas sin resultado y errores con el mensaje depurado más datos del dispositivo para poder reproducirlos. Se envían a un Umami propio en `stats.rossmel.com`. La app guarda los eventos sin conexión y los envía después.
+- **Página de privacidad** (`/privacidad`, `/en/privacy`, enlazada en el pie) que dice exactamente qué se mide y qué no, con un interruptor para apagarlo en cada dispositivo. Se respetan «No rastrear» y el control global de privacidad.
+- `docs/ANALITICA.md` con el catálogo de eventos, cómo añadir uno y qué preguntas responden.
+
 ## 0.22.0
 
 ### Añadido

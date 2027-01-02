@@ -15,8 +15,10 @@ interface Props {
   noindex?: boolean;
   /** Imagen al compartir (1200×630, generada con `npm run og`); por defecto la general del idioma */
   ogImage?: string;
+  /** Id de la herramienta (para las estadísticas: cada evento dice en cuál ocurrió) */
+  tool?: string;
 }
-const { lang, title, description, altPath, jsonLd, noindex, ogImage = `/og/general-${lang}.jpg` } = Astro.props;
+const { lang, title, description, altPath, jsonLd, noindex, ogImage = `/og/general-${lang}.jpg`, tool } = Astro.props;
 const t = ui[lang];
 const other: Lang = lang === 'es' ? 'en' : 'es';
 // Marca (colores y fuentes) servida desde brand.rossmel.com: se cambia en ross_brand/marca.json
@@ -73,7 +75,7 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       })();
     </script>
   </head>
-  <body data-app-version={pkg.version} class="min-h-dvh bg-bg text-fg">
+  <body data-app-version={pkg.version} data-tool={tool} class="min-h-dvh bg-bg text-fg">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 btn">{t.skip}</a>
     <header class="border-b border-line">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
@@ -101,7 +103,7 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       <div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-muted">
         <p>{t.footer}</p>
         <p>
-          <button id="install" type="button" hidden class="underline hover:text-accent-text">{t.install}</button><span id="install-sep" hidden>{' · '}</span><a class="underline hover:text-accent-text" href={lang === 'es' ? '/guias' : '/en/guides'}>{t.guides}</a>{' · '}<a class="underline hover:text-accent-text" href={suggestPath[lang]}>{t.suggestBtn}</a>{' · '}{t.madeBy} <a class="underline hover:text-accent-text" href="https://portfolio.rossmel.com">Rossmel</a>{' · '}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools">{t.openSource}</a>
+          <button id="install" type="button" hidden class="underline hover:text-accent-text">{t.install}</button><span id="install-sep" hidden>{' · '}</span><a class="underline hover:text-accent-text" href={lang === 'es' ? '/guias' : '/en/guides'}>{t.guides}</a>{' · '}<a class="underline hover:text-accent-text" href={lang === 'es' ? '/privacidad' : '/en/privacy'}>{t.privacy}</a>{' · '}<a class="underline hover:text-accent-text" href={suggestPath[lang]}>{t.suggestBtn}</a>{' · '}{t.madeBy} <a class="underline hover:text-accent-text" href="https://portfolio.rossmel.com">Rossmel</a>{' · '}<a class="underline hover:text-accent-text" href="https://github.com/rossmelabasto/ross_tools">{t.openSource}</a>
         </p>
       </div>
     </footer>
@@ -109,6 +111,8 @@ const esUrl = abs(lang === 'es' ? Astro.url.pathname : altPath);
       import { interceptDownloads, interceptNavigation, isNative, checkUpdate, initShareTarget } from '../lib/native';
       interceptDownloads(); interceptNavigation(); checkUpdate(); initShareTarget(); // app Android: los <a download> con blob se comparten
       import '../components/copy-handler';
+      import { initStats } from '../lib/stats';
+      initStats(); // estadísticas anónimas (web, PWA y app): ver /privacidad
       // PWA: registra el service worker y muestra «Instalar app» cuando el navegador lo permite
       if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative()) navigator.serviceWorker.register('/sw.js').catch(() => {});
       let deferred: any = null;

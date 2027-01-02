@@ -43,7 +43,7 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 ---
-<Base lang={lang} title={L.title.length + 13 <= 60 ? `${L.title} · Ross Tools` : L.title} description={L.description} jsonLd={[jsonLd, crumbs, ...guideLd]} ogImage={`/og/${id}-${lang}.jpg`} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
+<Base tool={id} lang={lang} title={L.title.length + 13 <= 60 ? `${L.title} · Ross Tools` : L.title} description={L.description} jsonLd={[jsonLd, crumbs, ...guideLd]} ogImage={`/og/${id}-${lang}.jpg`} altPath={toolUrl(tool, lang === 'es' ? 'en' : 'es')}>
   <nav class="mb-4 flex items-center gap-1.5 text-sm text-muted" aria-label={t.breadcrumbs}>
     <a href={`${prefix(lang)}/`} class="hover:text-accent-text">{t.home}</a> <Icon name="ChevronRight" size={14} /> <span>{categories[tool.category][lang]}</span>
   </nav>

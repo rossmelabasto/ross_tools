@@ -97,6 +97,7 @@ const T = {
 <script>
   import { ops, opById, type Item } from '../lib/flow/ops';
   import { newStep, firstBrokenStep, runFlow, type FlowDef } from '../lib/flow/engine';
+  import { track } from '../lib/stats';
   import { listFlows, saveFlow, deleteFlow, duplicateFlow, parseFlows } from '../lib/flow/store';
   import { presets } from '../lib/flow/presets';
   import { detectKind, kindLabel } from '../lib/kinds';
@@ -246,6 +247,7 @@ const T = {
         if (phase === 'start') progress.textContent = T.working.replace('{i}', String(i + 1)).replace('{n}', String(cur!.steps.length)).replace('{op}', opById(cur!.steps[i].op)!.label[lang]);
       });
       progress.textContent = T.done.replace('{n}', String(results.length));
+      track('flow_run', { ok: true, steps: cur.steps.length, ops: cur.steps.map((x) => x.op).join('>'), files: files.length, outputs: results.length });
       const ul = $('result-list'); ul.replaceChildren();
       for (const r of results) {
         const li = el('li', 'flex items-center justify-between gap-3 rounded-lg border border-line bg-bg-2 px-3 py-2'), name = el('span', 'min-w-0 truncate text-sm', `${r.name} · ${formatBytes(r.blob.size)}`);
@@ -255,6 +257,7 @@ const T = {
       $('zip-all').classList.toggle('hidden', results.length < 2); $('results').classList.remove('hidden');
     } catch (e) {
       const m = String((e as Error).message);
+      track('flow_run', { ok: false, steps: cur.steps.length, ops: cur.steps.map((x) => x.op).join('>'), files: files.length });
       progress.className = 'text-sm text-danger';
       progress.textContent = m.startsWith('kind:') ? `${m.slice(5)}: ${T.badKind}` : m;
     } finally { updateRunButton(); }

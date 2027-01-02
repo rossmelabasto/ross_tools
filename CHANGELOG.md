@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.0
+
+### Added
+
+- **Anonymous usage statistics**, the same on the web, the installed PWA and the Android app, with a `source` on every event so they can be told apart. Pages, tool taps, the options chosen in lists, checkboxes and sliders, file type and approximate size (never the name or content), success or error and how long it took, downloads, flows, searches that returned nothing, and errors with scrubbed messages plus device details to help reproduce them. Sent to a self-hosted Umami at `stats.rossmel.com`. The app queues events while offline and sends them later.
+- **Privacy page** (`/privacidad`, `/en/privacy`, linked from the footer) that says exactly what is and is not measured, and an off switch per device. Do Not Track and Global Privacy Control are honoured.
+- `docs/ANALITICA.md` with the event catalogue, how to add events and the questions they answer.
+
 ## 0.22.0
 
 ### Added

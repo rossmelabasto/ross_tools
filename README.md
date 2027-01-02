@@ -79,6 +79,10 @@ Adding a tool: an entry in `src/data/tools.ts` + `src/tools/<id>.astro` + regist
 
 Articles that answer concrete searches ("merge PDFs without uploading them", "sign a PDF for free"…). They live in `src/data/articles.ts` (ES and EN together), rendered by `layouts/Article.astro` with Article and BreadcrumbList structured data. Tool pages link to their related guides. To add one: a new entry in `articles.ts` (title ≤ 60 characters, description 120-160) and check that every technical claim matches the tool's real behaviour.
 
+## Analytics and privacy (`/privacidad`, `/en/privacy`)
+
+Anonymous usage statistics, identical on the web, the PWA and the Android app (`src/lib/stats.ts`), sent to a self-hosted [Umami](https://umami.is) at `stats.rossmel.com`; on the web Cloudflare Web Analytics adds country-level visit counts. No cookies, no accounts, no file names or contents, nothing typed into text fields. It honours Do Not Track and Global Privacy Control, and the privacy page has an off switch. The event catalogue, how to add events and how to query them are in [`docs/ANALITICA.md`](docs/ANALITICA.md).
+
 ## Tool suggestions (`/sugerir`, `/en/suggest`)
 
 The only server-side piece: a Cloudflare Pages Function (`functions/api/suggest.ts`) that stores suggestions in
