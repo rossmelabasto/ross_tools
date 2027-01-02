@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.20.0
+
+### Nuevo
+
+- **Firmar PDF:** dibuja tu firma con el mouse o el dedo, escribe tu nombre con una letra manuscrita o sube una imagen; arrástrala a su lugar, cambia su tamaño, añade varias (y texto, como la fecha) y descarga. Es una firma como imagen, no una firma digital con certificado, y la página lo dice. Funciona también en páginas giradas.
+- **OCR, imagen o PDF escaneado a texto** con Tesseract compilado a WebAssembly (español e inglés). Copia el texto, descarga un `.txt` o un PDF buscable que conserva la imagen original con el texto encima.
+- **Quitar el fondo de una imagen** con IA que corre en el navegador: MODNet para personas y U²-Net para objetos y productos. PNG transparente o con un color de fondo nuevo.
+- **Lector de QR y códigos de barras** desde una imagen, pegando o con la cámara (solo en la web), con zxing-cpp compilado a WebAssembly.
+- **Generador de códigos de barras:** EAN-13, EAN-8, UPC, Code 128, Code 39, ITF-14, Codabar, MSI y Pharmacode, en PNG o SVG.
+- **Calculadoras** en la portada: una tarjeta que lleva a calc.rossmel.com, que sigue siendo un sitio aparte.
+
+### Cambiado
+
+- Los motores y modelos (unos 46 MB: Tesseract, ONNX Runtime, dos modelos chicos y el lector zxing) están alojados en `public/` en vez de una CDN de terceros, así que también funcionan sin conexión en la app de Android. El APK crece en consecuencia. Ver `docs/MOTORES.md`.
+- El service worker sirve esos archivos pesados desde su caché sin volver a descargarlos.
+- La cámara queda permitida para el propio sitio (`Permissions-Policy: camera=(self)`); solo la usa el lector, cuando pulsas el botón.
+
 ## 0.19.0
 
 ### Cambiado

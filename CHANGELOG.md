@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.20.0
+
+### New
+
+- **Sign PDF:** draw your signature with the mouse or finger, type your name in a handwriting font or upload an image; drag it into place, resize it, add several (and text such as the date) and download. It is a signature as an image, not a certificate-based digital signature, and the page says so. Works on rotated pages too.
+- **OCR, image or scanned PDF to text** with Tesseract compiled to WebAssembly (Spanish and English). Copy the text, download a `.txt`, or get a searchable PDF that keeps the original image with the text on top.
+- **Remove image background** with AI that runs in the browser: MODNet for people and U²-Net for objects and products. Transparent PNG or a new background color.
+- **QR and barcode reader** from an image, pasting, or the camera (web only), with zxing-cpp compiled to WebAssembly.
+- **Barcode generator:** EAN-13, EAN-8, UPC, Code 128, Code 39, ITF-14, Codabar, MSI and Pharmacode, as PNG or SVG.
+- **Calculators** on the home page: a card that points to calc.rossmel.com, which stays a separate site.
+
+### Changed
+
+- The engines and models (about 46 MB: Tesseract, ONNX Runtime, two small models and the zxing reader) are self-hosted under `public/` instead of a third-party CDN, so they also work offline in the Android app. The APK grows accordingly. See `docs/MOTORES.md`.
+- The service worker serves those heavy files from its cache without re-downloading them.
+- The camera is now allowed for the site itself (`Permissions-Policy: camera=(self)`); it is only used by the reader, when you press the button.
+
 ## 0.19.0
 
 ### Changed
